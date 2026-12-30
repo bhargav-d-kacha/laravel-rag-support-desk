@@ -1,0 +1,15 @@
+PEAK CYCLES: RETURNS AND REFUNDS
+
+Peak Cycles is a fictional bike shop. Use this file to practise with ResolveDesk.
+
+Returning accessories
+Accessories can be returned within 30 days of delivery if they are unused and in the original packaging. The customer pays 4 euros for the return label. Helmets cannot be returned once the safety seal has been broken.
+
+Returning bikes
+Bikes can be returned within 14 days of delivery. A short test ride of up to 10 kilometres is allowed. We collect the bike from the customer's home, and the collection costs 45 euros. The collection is free if the bike is defective.
+
+Refunds
+The money is refunded to the original payment method within 5 working days after we receive the return. The original delivery cost is not refunded unless the product was defective.
+
+Exchanges
+A bike can be exchanged once for another frame size free of charge within 14 days of delivery.

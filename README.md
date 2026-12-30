@@ -1,51 +1,61 @@
 # ResolveDesk
 
-An AI support desk that sorts incoming tickets and drafts replies from a company's own documents. A person approves every reply before it is sent.
+**A support desk where AI drafts replies from a company's own documents, and a person approves every one.**
 
-**The problem:** support teams answer the same questions again and again, although the answers are already written down in help pages and policies. A general chatbot is risky here, because it can invent a refund rule. ResolveDesk answers only from uploaded documents, shows the passages it used, and says so when the documents have no answer.
+Laravel 13 · Vue 3 · Inertia · TypeScript · MariaDB vectors · Redis and Horizon · Google Gemini · MCP
+
+![A ticket with an AI draft and the passage it is based on](docs/images/ticket.png)
+
+## The problem
+
+Support teams answer the same questions again and again, although the answers are already in their help pages. A general chatbot is risky here, because it can invent a refund rule. ResolveDesk drafts replies only from uploaded documents, shows the passages it used, and says so when the documents have no answer.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[Website or agent] -->|POST /api/tickets| B[Ticket saved]
-    B --> C[Triage job<br/>priority, category, summary]
-    C --> D[Draft job<br/>search passages, write reply]
-    K[(Knowledge base<br/>vectors)] --> D
-    D --> E[Agent claims,<br/>edits and approves]
-    E --> F[Delivery job<br/>email]
-    M[AI assistant] <-->|MCP| B
-    M <-->|MCP| K
+    A[Customer question] --> B[Sort<br/>priority, category, summary]
+    B --> C[Search<br/>closest passages]
+    K[(Company documents<br/>as vectors)] --> C
+    C --> D[Draft<br/>with sources]
+    D --> E[A person edits<br/>and approves]
+    E --> F[Email sent]
 ```
 
-1. Documents (PDF, text, Markdown) are split into overlapping passages and stored as 768-dimension vectors in MariaDB.
-2. A new ticket is classified by the model. Urgent and high-priority tickets go to a separate queue that is emptied first.
-3. The passages closest in meaning to the ticket are given to the model, which must name the ones it used. A draft without a real source is discarded.
-4. An agent claims the ticket, edits the draft and sends it.
+1. **Upload:** documents are split into passages and stored as vectors, which represent their meaning.
+2. **Sort:** each new ticket gets a priority, a category and a one-sentence summary.
+3. **Search and draft:** the passages closest in meaning are given to the model, which must name the ones it used. A draft without a source is discarded.
+4. **Approve:** a team member claims the ticket, edits the draft and sends it.
 
-## Engineering decisions
+This is retrieval-augmented generation (RAG). [How it works, step by step](docs/how-it-works.md) follows one ticket through the code.
 
-| Topic            | Where                                                                                                      | What it does                                                                                                                                                                   |
-| ---------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Idempotency      | [`ReceiveMessage`](app/Actions/Tickets/ReceiveMessage.php)                                                 | The API requires an `Idempotency-Key`. A unique index decides between simultaneous requests, so a retry returns the first ticket. Reusing a key for different data is refused. |
-| Row locking      | [`ClaimTicket`](app/Actions/Tickets/ClaimTicket.php), [`SendReply`](app/Actions/Tickets/SendReply.php)     | `SELECT … FOR UPDATE` lets one agent claim a ticket and one click send a reply.                                                                                                |
-| Transactions     | [`ReceiveMessage`](app/Actions/Tickets/ReceiveMessage.php), [`FinishAi`](app/Actions/Tickets/FinishAi.php) | The ticket, its message, the AI credit and the idempotency key are saved together or not at all. Jobs are dispatched after the commit.                                         |
-| Queues and jobs  | [`app/Jobs`](app/Jobs)                                                                                     | Redis and Horizon, with retries, back-off and priorities. Jobs check the current state first, so running one twice is harmless. A failed AI job returns its credit once.       |
-| Email delivery   | [`DeliverReply`](app/Jobs/DeliverReply.php)                                                                | If a worker dies while sending, the reply is marked for a person to check. Sending it again could reach the customer twice.                                                    |
-| Scheduling       | [`routes/console.php`](routes/console.php)                                                                 | Alerts for overdue tickets, recovery of lost jobs, closing of old tickets and the monthly credit reset.                                                                        |
-| Relationships    | [`app/Models`](app/Models)                                                                                 | Team → documents → passages (`HasManyThrough`), and replies ↔ passages as citations (`BelongsToMany` with a similarity score).                                                 |
-| Tenant isolation | [`routes/web.php`](routes/web.php)                                                                         | Tickets and documents are always loaded through the signed-in user's team.                                                                                                     |
-| MCP              | [`app/Mcp`](app/Mcp)                                                                                       | AI assistants can read tickets, search the knowledge base and save drafts. There is deliberately no tool for sending.                                                          |
+## Engineering highlights
 
-**Why no vector index?** Every search is limited to one team, so MariaDB scans a small set exactly. An approximate index would be faster on millions of rows but can miss matches after filtering.
+| Problem                                       | Solution                                                                                | Code                                                       |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| A website sends the same ticket twice         | Idempotency keys, decided by a unique database index                                    | [`ReceiveMessage`](app/Actions/Tickets/ReceiveMessage.php) |
+| Two people answer the same ticket             | Row locks (`SELECT … FOR UPDATE`)                                                       | [`ClaimTicket`](app/Actions/Tickets/ClaimTicket.php)       |
+| The customer writes while a reply is reviewed | Sending is refused until the new message has been read                                  | [`SendReply`](app/Actions/Tickets/SendReply.php)           |
+| A worker stops while sending an email         | The reply is marked for a person to check, because sending again could reach them twice | [`DeliverReply`](app/Jobs/DeliverReply.php)                |
+| The AI service fails                          | Retries with growing delays, then the AI credit is returned exactly once                | [`FinishAi`](app/Actions/Tickets/FinishAi.php)             |
+| One team must never see another team's data   | Tickets and documents are always loaded through the signed-in user's team               | [`routes/web.php`](routes/web.php)                         |
+| An outside AI assistant needs access          | An MCP server that can search and save drafts, but deliberately cannot send             | [`app/Mcp`](app/Mcp)                                       |
 
-## Built with
+## Is the search any good?
 
-Laravel 13, PHP 8.3+, Vue 3, Inertia, TypeScript, Tailwind CSS, MariaDB 11.8, Redis, Horizon, Laravel AI SDK, Laravel MCP, Sanctum and Google Gemini. Laravel Boost is used during development.
+`php artisan rag:evaluate` measures it with the real embedding model: 36 questions with a known answer and 8 without one, asked about a fictional handbook.
+
+| Minimum similarity | Right passage found | Right passage ranked first | Unanswerable questions that still got passages |
+| ------------------ | ------------------- | -------------------------- | ---------------------------------------------- |
+| 0.55 (current)     | 100%                | 75%                        | 8 of 8                                         |
+| 0.60               | 97.2%               | 75%                        | 3 of 8                                         |
+| 0.65               | 69.4%               | 61.1%                      | 1 of 8                                         |
+
+The handbook has only 12 passages and each search returns up to 6, so "ranked first" is the more meaningful column. The last column shows why the model must also be allowed to answer "the documents do not say".
 
 ## Run it locally
 
-You need PHP 8.3+, Composer, Node.js, Docker and a free [Gemini API key](https://aistudio.google.com/api-keys).
+You need PHP 8.4+, Composer, Node.js, Docker and a free [Gemini API key](https://aistudio.google.com/api-keys).
 
 ```bash
 cp .env.example .env         # then set GEMINI_API_KEY
@@ -54,7 +64,9 @@ composer setup
 composer dev                 # web server, queue workers, scheduler and Vite
 ```
 
-Open <http://localhost:8000> and register. Every email, including the link that confirms your address, appears in the local inbox at <http://localhost:8025>. Upload [`docs/sample-knowledge-base.md`](docs/sample-knowledge-base.md) and create a ticket such as "My lamp does not turn on".
+1. Open <http://localhost:8000> and register. The confirmation email appears in the local inbox at <http://localhost:8025>.
+2. Upload [`docs/sample-knowledge-base.md`](docs/sample-knowledge-base.md) under **Knowledge base**.
+3. Create a ticket such as "My lamp does not turn on" to get a draft, and "Are you hiring developers?" to see it decline.
 
 ## Tests
 
@@ -62,12 +74,14 @@ Open <http://localhost:8000> and register. Every email, including the link that 
 php artisan test
 ```
 
-The tests use a separate database and never call the AI service.
+109 tests cover the ticket flow, retries, team isolation, the API and the MCP server. They use a separate database and never call the AI service.
 
-## Measuring retrieval
+## Known limits
 
-```bash
-php artisan rag:evaluate
-```
+- Search uses meaning only. Exact terms such as product codes would benefit from adding keyword search.
+- The evaluation measures the search, not the wording of the drafts.
+- Gemini is the only AI provider, with no fallback if it is unavailable.
 
-This embeds a fictional handbook with the real model, asks the questions in [`tests/fixtures/rag/questions.json`](tests/fixtures/rag/questions.json) and reports how often the right passage is found at different similarity limits. Some questions have no answer in the handbook, to show how often unrelated passages get through. It needs `GEMINI_API_KEY`, uses a small part of the API quota and leaves nothing in the database.
+## About this project
+
+Built with AI assistance (Claude Code and Laravel Boost).
