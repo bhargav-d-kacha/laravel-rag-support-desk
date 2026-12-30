@@ -15,7 +15,7 @@ Route::inertia('/', 'Welcome')->name('home');
 
 Route::get('join/{team}', [TeamController::class, 'join'])->middleware(['guest', 'signed'])->name('team.join');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('dashboard', [TicketController::class, 'index'])->name('dashboard');
 
     Route::get('tickets/create', [TicketController::class, 'create'])->name('tickets.create');

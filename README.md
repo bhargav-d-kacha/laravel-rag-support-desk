@@ -64,7 +64,7 @@ composer setup
 composer dev                 # web server, queue workers, scheduler and Vite
 ```
 
-1. Open <http://localhost:8000> and register. The confirmation email appears in the local inbox at <http://localhost:8025>.
+1. Open <http://localhost:8000> and register. Replies you send appear in the local inbox at <http://localhost:8025>.
 2. Upload [`docs/sample-knowledge-base.md`](docs/sample-knowledge-base.md) under **Knowledge base**.
 3. Create a ticket such as "My lamp does not turn on" to get a draft, and "Are you hiring developers?" to see it decline.
 
