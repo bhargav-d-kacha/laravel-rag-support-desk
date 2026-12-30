@@ -1,0 +1,41 @@
+name: rag-document-qa
+
+services:
+    db:
+        image: mariadb:11.8
+        environment:
+            MARIADB_ROOT_PASSWORD: secret
+            MARIADB_DATABASE: rag_document_qa
+            MARIADB_USER: rag
+            MARIADB_PASSWORD: secret
+        ports:
+            - '127.0.0.1:3307:3306'
+        volumes:
+            - db-data:/var/lib/mysql
+            - ./docker/db:/docker-entrypoint-initdb.d:ro
+        healthcheck:
+            test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+            interval: 2s
+            retries: 40
+
+    redis:
+        image: redis:alpine
+        ports:
+            - '127.0.0.1:6380:6379'
+        volumes:
+            - redis-data:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 2s
+            retries: 20
+
+    # Catches every email sent locally. Read them at http://localhost:8025.
+    mailpit:
+        image: axllent/mailpit:latest
+        ports:
+            - '127.0.0.1:1025:1025'
+            - '127.0.0.1:8025:8025'
+
+volumes:
+    db-data:
+    redis-data:

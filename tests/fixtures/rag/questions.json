@@ -1,0 +1,222 @@
+[
+    {
+        "subject": "Shipping time",
+        "body": "I live in Spain. How long until my lamp gets here?",
+        "expected": "takes 3 to 5 working days and costs 4.90 euros"
+    },
+    {
+        "subject": "Need it tomorrow",
+        "body": "Can I get a desk lamp by tomorrow if I pay extra?",
+        "expected": "Express delivery costs 12.90 euros"
+    },
+    {
+        "subject": "Floor lamp drop-off",
+        "body": "Will the driver carry the floor lamp up to my apartment on the third floor?",
+        "expected": "delivers to the kerb only"
+    },
+    {
+        "subject": "Shipping to Zurich",
+        "body": "What would you charge to send a lamp to Switzerland?",
+        "expected": "costs 14.90 euros, whatever the order value"
+    },
+    {
+        "subject": "Customs bill",
+        "body": "The courier wants money from me for customs. Is that right?",
+        "expected": "Import duties and local taxes are not included"
+    },
+    {
+        "subject": "Where is my order",
+        "body": "I have been waiting for three weeks and nothing came.",
+        "expected": "not arrived after 10 working days"
+    },
+    {
+        "subject": "Not received",
+        "body": "Tracking claims it was handed over, but I never got anything.",
+        "expected": "ask the neighbours"
+    },
+    {
+        "subject": "Broken on arrival",
+        "body": "The glass was shattered when I opened the box. Do I need to post it back?",
+        "expected": "does not have to send the broken item back"
+    },
+    {
+        "subject": "Ordered by mistake",
+        "body": "I ordered the wrong one ten minutes ago, how do I stop it?",
+        "expected": "within 60 minutes of being placed"
+    },
+    {
+        "subject": "Wrong street",
+        "body": "I typed my old street name. Can you send it to my new place instead?",
+        "expected": "A delivery address can only be corrected"
+    },
+    {
+        "subject": "Changed my mind",
+        "body": "I do not like the colour. How long do I have to send it back?",
+        "expected": "returned within 30 days of delivery"
+    },
+    {
+        "subject": "Outlet lamp",
+        "body": "I bought a sale item from the outlet and want my money back.",
+        "expected": "Products bought in the outlet can be exchanged"
+    },
+    {
+        "subject": "Money back",
+        "body": "You received my return, when will I see the money?",
+        "expected": "within 7 days after the return has arrived"
+    },
+    {
+        "subject": "Amex",
+        "body": "My American Express card is refused at checkout.",
+        "expected": "American Express is not accepted"
+    },
+    {
+        "subject": "Pay later",
+        "body": "Could I split the cost over a few months?",
+        "expected": "Payment in 3 instalments"
+    },
+    {
+        "subject": "Company details",
+        "body": "Please put our VAT number on the bill from last week.",
+        "expected": "can be added to an invoice within 14 days"
+    },
+    {
+        "subject": "Student",
+        "body": "I am at university, do I get a cheaper price?",
+        "expected": "Students receive 15 percent off"
+    },
+    {
+        "subject": "Gift card expiry",
+        "body": "My aunt gave me a gift card two years ago. Does it still work?",
+        "expected": "valid for 3 years"
+    },
+    {
+        "subject": "Dropped lamp",
+        "body": "I knocked the lamp off the table and it broke. Is this covered?",
+        "expected": "damage from a fall"
+    },
+    {
+        "subject": "Longer guarantee",
+        "body": "Is there a way to get more than two years of guarantee?",
+        "expected": "extends the warranty to 3 years"
+    },
+    {
+        "subject": "Dead lamp",
+        "body": "Nothing happens when I press the button.",
+        "expected": "hold the power button for 10 seconds"
+    },
+    {
+        "subject": "Light is unstable",
+        "body": "The light keeps blinking on and off since I put it on the dimmer in my wall.",
+        "expected": "Flickering is usually caused by a wall dimmer"
+    },
+    {
+        "subject": "E34",
+        "body": "My Aurora shows E34. What now?",
+        "expected": "Code E34 means"
+    },
+    {
+        "subject": "Error E12",
+        "body": "The app says E12.",
+        "expected": "Code E12 means"
+    },
+    {
+        "subject": "App cannot find lamp",
+        "body": "I have a new router and the app no longer sees my lamp.",
+        "expected": "After a new router is installed"
+    },
+    {
+        "subject": "Siri",
+        "body": "Can I use the Aurora with Apple HomeKit?",
+        "expected": "Apple HomeKit is supported by the Nova lamp only"
+    },
+    {
+        "subject": "Replacement bulb",
+        "body": "Which bulb do I buy for the Classic?",
+        "expected": "replaceable E27 bulb"
+    },
+    {
+        "subject": "New adapter",
+        "body": "How much is another power adapter?",
+        "expected": "Spare power adapters cost 19 euros"
+    },
+    {
+        "subject": "Bathroom",
+        "body": "Is it safe to put the Nova next to my shower?",
+        "expected": "must not be used in a bathroom"
+    },
+    {
+        "subject": "Garden in winter",
+        "body": "Can the Terra stay outside when it freezes hard?",
+        "expected": "below minus 10 degrees"
+    },
+    {
+        "subject": "Locked out",
+        "body": "I typed the wrong password too often and cannot log in.",
+        "expected": "After 5 wrong passwords"
+    },
+    {
+        "subject": "GDPR",
+        "body": "Send me everything you know about me.",
+        "expected": "A copy of all stored personal data"
+    },
+    {
+        "subject": "Hotel order",
+        "body": "We need 40 lamps for our hotel. What discount can you give?",
+        "expected": "order 20 lamps or more"
+    },
+    {
+        "subject": "Old lamp",
+        "body": "What should I do with my old lamp from another brand?",
+        "expected": "does not have to be a Lumen product"
+    },
+    {
+        "subject": "Call you",
+        "body": "What number can I ring to talk to someone?",
+        "expected": "There is no telephone support"
+    },
+    {
+        "subject": "Lieferzeit",
+        "body": "Wie lange dauert die Lieferung nach Deutschland?",
+        "expected": "takes 3 to 5 working days and costs 4.90 euros"
+    },
+    {
+        "subject": "Job",
+        "body": "Are you hiring software developers at the moment?",
+        "expected": null
+    },
+    {
+        "subject": "Investors",
+        "body": "Who owns the company and what was last year's profit?",
+        "expected": null
+    },
+    {
+        "subject": "Paint",
+        "body": "Which wall colour goes well with warm light?",
+        "expected": null
+    },
+    {
+        "subject": "Ceiling fan",
+        "body": "Do you sell ceiling fans with a remote control?",
+        "expected": null
+    },
+    {
+        "subject": "Colour temperature",
+        "body": "What is the exact colour temperature of the Nova in kelvin?",
+        "expected": null
+    },
+    {
+        "subject": "Weather",
+        "body": "Will it rain in Utrecht this weekend?",
+        "expected": null
+    },
+    {
+        "subject": "Competitor",
+        "body": "Is the Philips Hue better than your lamp?",
+        "expected": null
+    },
+    {
+        "subject": "Weight",
+        "body": "How many kilograms does the Aurora weigh?",
+        "expected": null
+    }
+]
