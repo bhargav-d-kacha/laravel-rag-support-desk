@@ -57,7 +57,7 @@ class SupportAgent implements Agent, HasStructuredOutput
      */
     public static function idOf(array $passage): string
     {
-        return chr(ord('A') + $passage['number'] - 1);
+        return range('A', 'Z')[$passage['number'] - 1];
     }
 
     /** @param  list<array{number: int, content: string}>  $passages */
