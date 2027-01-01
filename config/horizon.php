@@ -199,8 +199,7 @@ return [
     'defaults' => [
         'supervisor-1' => [
             'connection' => 'redis',
-            // Without balancing every worker empties "high" before it takes work from "default".
-            'queue' => ['high', 'default'],
+            'queue' => ['default'],
             'balance' => false,
             'maxProcesses' => 1,
             'maxTime' => 0,
@@ -215,7 +214,7 @@ return [
     'environments' => [
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 10,
+                'maxProcesses' => (int) env('HORIZON_MAX_PROCESSES', 10),
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],

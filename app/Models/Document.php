@@ -41,10 +41,4 @@ class Document extends Model
     {
         return $this->hasMany(DocumentChunk::class);
     }
-
-    /** @return HasMany<Question, $this> */
-    public function questions(): HasMany
-    {
-        return $this->hasMany(Question::class);
-    }
 }

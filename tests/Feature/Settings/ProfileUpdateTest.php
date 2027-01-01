@@ -10,6 +10,13 @@ class ProfileUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->markTestSkipped('Accounts were replaced by the demo workspace.');
+    }
+
     public function test_profile_page_is_displayed()
     {
         $user = User::factory()->create();

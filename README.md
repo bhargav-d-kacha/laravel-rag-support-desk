@@ -1,57 +1,59 @@
 # ResolveDesk
 
-**A support desk where AI drafts replies from a company's own documents, and a person approves every one.**
+**A support desk where AI drafts replies from a company's own documents, and a person approves them.**
 
-Laravel 13 · Vue 3 · Inertia · TypeScript · MariaDB vectors · Redis and Horizon · Google Gemini · MCP
+[Live demo](https://resolvedesk-taupe.vercel.app/) (no account needed) · Laravel 13 · Vue 3 · Inertia · TypeScript · Laravel AI SDK · Laravel MCP · Google Gemini
 
-![A ticket with an AI draft and the passage it is based on](docs/images/ticket.png)
+![A ticket: question, passages found, AI draft, approval](docs/images/ticket.png)
 
 ## The problem
 
-Support teams answer the same questions again and again, although the answers are already in their help pages. A general chatbot is risky here, because it can invent a refund rule. ResolveDesk drafts replies only from uploaded documents, shows the passages it used, and says so when the documents have no answer.
+Support teams answer the same questions again and again, although the answers are already in their help pages. A general chatbot is risky here, because it can invent a refund rule. ResolveDesk drafts replies only from uploaded documents, shows its sources, and says so when the documents have no answer.
 
-## How it works
+## The flow
 
 ```mermaid
 flowchart LR
-    A[Customer question] --> B[Sort<br/>priority, category, summary]
-    B --> C[Search<br/>closest passages]
-    K[(Company documents<br/>as vectors)] --> C
-    C --> D[Draft<br/>with sources]
-    D --> E[A person edits<br/>and approves]
-    E --> F[Email sent]
+    Q[1. Customer<br/>question] --> S[2. Search<br/>closest passages]
+    D[(Documents<br/>as vectors)] --> S
+    S --> A[3. AI draft<br/>with sources]
+    A --> H[4. A person<br/>approves]
 ```
 
-1. **Upload:** documents are split into passages and stored as vectors, which represent their meaning.
-2. **Sort:** each new ticket gets a priority, a category and a one-sentence summary.
-3. **Search and draft:** the passages closest in meaning are given to the model, which must name the ones it used. A draft without a source is discarded.
-4. **Approve:** a team member claims the ticket, edits the draft and sends it.
+| Step    | What happens                                                                                                         | Code                                                                                          |
+| ------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Prepare | A document is split into passages. Each becomes a vector of 768 numbers that represents its meaning.                 | [`TextChunker`](app/Services/TextChunker.php), [`EmbedDocument`](app/Jobs/EmbedDocument.php)  |
+| Search  | The question becomes a vector too. The database returns up to 6 passages with a similar meaning.                     | [`Retriever`](app/Services/Retriever.php)                                                     |
+| Draft   | The model gets the question and those passages. It returns a category, a priority, a reply and the passages it used. | [`AnswerTicket`](app/Jobs/AnswerTicket.php), [`SupportAgent`](app/Ai/Agents/SupportAgent.php) |
+| Approve | A person checks the draft against its sources, edits it and approves it. The demo does not send emails.              | [`TicketController`](app/Http/Controllers/TicketController.php)                               |
 
-This is retrieval-augmented generation (RAG). [How it works, step by step](docs/how-it-works.md) follows one ticket through the code.
+To read the code, start with [`AnswerTicket`](app/Jobs/AnswerTicket.php): it contains the whole AI flow.
 
-## Engineering highlights
+## RAG, AI, MCP and Boost
 
-| Problem                                       | Solution                                                                                | Code                                                       |
-| --------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| A website sends the same ticket twice         | Idempotency keys, decided by a unique database index                                    | [`ReceiveMessage`](app/Actions/Tickets/ReceiveMessage.php) |
-| Two people answer the same ticket             | Row locks (`SELECT … FOR UPDATE`)                                                       | [`ClaimTicket`](app/Actions/Tickets/ClaimTicket.php)       |
-| The customer writes while a reply is reviewed | Sending is refused until the new message has been read                                  | [`SendReply`](app/Actions/Tickets/SendReply.php)           |
-| A worker stops while sending an email         | The reply is marked for a person to check, because sending again could reach them twice | [`DeliverReply`](app/Jobs/DeliverReply.php)                |
-| The AI service fails                          | Retries with growing delays, then the AI credit is returned exactly once                | [`FinishAi`](app/Actions/Tickets/FinishAi.php)             |
-| One team must never see another team's data   | Tickets and documents are always loaded through the signed-in user's team               | [`routes/web.php`](routes/web.php)                         |
-| An outside AI assistant needs access          | An MCP server that can search and save drafts, but deliberately cannot send             | [`app/Mcp`](app/Mcp)                                       |
+- **RAG** (retrieval-augmented generation): search first, then write from what was found. Steps 2 and 3 above.
+- **Laravel AI SDK:** creates the vectors and runs the agent that writes the draft.
+- **MCP** (Model Context Protocol): ResolveDesk is an MCP server with four tools, so an assistant such as Claude can search the documents, read tickets and save drafts. It cannot approve them. See [`app/Mcp`](app/Mcp), or try it on the MCP page of the demo.
+- **Laravel Boost:** an MCP server for developers, used while building this project. It gives the coding assistant the database schema, logs and matching documentation. It is not part of the running app.
+
+## Design decisions
+
+- **A draft needs a real source.** If the model names no passage, or one that does not exist, the draft is discarded.
+- **Teams are separate.** Each visitor gets a private workspace, and every ticket, document and search is limited to it.
+- **An approval is final.** The status is checked and changed in one statement, so a double click or a late AI result cannot overwrite it.
+- **AI failures are visible.** The ticket says so and can be tried again.
 
 ## Is the search any good?
 
-`php artisan rag:evaluate` measures it with the real embedding model: 36 questions with a known answer and 8 without one, asked about a fictional handbook.
+`php artisan rag:evaluate` measures it with the real embedding model: 36 questions with a known answer and 8 without one, about a fictional handbook of 12 passages.
 
 | Minimum similarity | Right passage found | Right passage ranked first | Unanswerable questions that still got passages |
 | ------------------ | ------------------- | -------------------------- | ---------------------------------------------- |
-| 0.55 (current)     | 100%                | 75%                        | 8 of 8                                         |
-| 0.60               | 97.2%               | 75%                        | 3 of 8                                         |
-| 0.65               | 69.4%               | 61.1%                      | 1 of 8                                         |
+| 0.55 (current)     | 97.2%               | 75%                        | 8 of 8                                         |
+| 0.60               | 94.4%               | 75%                        | 2 of 8                                         |
+| 0.65               | 61.1%               | 55.6%                      | 1 of 8                                         |
 
-The handbook has only 12 passages and each search returns up to 6, so "ranked first" is the more meaningful column. The last column shows why the model must also be allowed to answer "the documents do not say".
+The last column shows why the model must also be allowed to say that the documents have no answer.
 
 ## Run it locally
 
@@ -61,27 +63,16 @@ You need PHP 8.4+, Composer, Node.js, Docker and a free [Gemini API key](https:/
 cp .env.example .env         # then set GEMINI_API_KEY
 docker compose up -d --wait
 composer setup
-composer dev                 # web server, queue workers, scheduler and Vite
+composer dev
 ```
 
-1. Open <http://localhost:8000> and register. Replies you send appear in the local inbox at <http://localhost:8025>.
-2. Upload [`docs/sample-knowledge-base.md`](docs/sample-knowledge-base.md) under **Knowledge base**.
-3. Create a ticket such as "My lamp does not turn on" to get a draft, and "Are you hiring developers?" to see it decline.
-
-## Tests
-
-```bash
-php artisan test
-```
-
-109 tests cover the ticket flow, retries, team isolation, the API and the MCP server. They use a separate database and never call the AI service.
+Open <http://localhost:8000> and choose **Try the demo**. Run the tests with `php artisan test`; they never call the AI service.
 
 ## Known limits
 
-- Search uses meaning only. Exact terms such as product codes would benefit from adding keyword search.
+- Search compares meaning only. Exact terms such as product codes would benefit from adding keyword search.
 - The evaluation measures the search, not the wording of the drafts.
-- Gemini is the only AI provider, with no fallback if it is unavailable.
 
 ## About this project
 
-Built with AI assistance (Claude Code and Laravel Boost).
+Built with AI assistance (Claude Code and Laravel Boost). [How to explain it](docs/how-it-works.md).

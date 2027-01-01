@@ -8,16 +8,9 @@ export type DocumentSummary = {
     created_at: string;
 };
 
-export type Source = {
-    number: number;
+export type Passage = {
+    id: number;
     page: number;
     content: string;
-    similarity: number;
-};
-
-export type Exchange = {
-    id: number;
-    question: string;
-    answer: string;
-    sources: Source[];
+    vector: number[] | null;
 };

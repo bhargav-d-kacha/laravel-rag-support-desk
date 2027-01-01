@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Validation\Rules\Password;
+use Laravel\Fortify\Fortify;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Visitors use a demo workspace instead of an account, so no login routes exist.
+        Fortify::ignoreRoutes();
+
         $this->app->bind(TextChunker::class, fn () => new TextChunker(config('rag.chunk_size'), config('rag.chunk_overlap')));
     }
 
@@ -39,7 +42,8 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureRateLimits(): void
     {
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('demo', fn (Request $request) => Limit::perDay(10)->by($request->ip()));
         RateLimiter::for('uploads', fn (Request $request) => Limit::perHour(10)->by($request->user()?->id));
         RateLimiter::for('questions', fn (Request $request) => [
             Limit::perMinute(10)->by('minute:'.$request->user()?->id),
@@ -56,16 +60,6 @@ class AppServiceProvider extends ServiceProvider
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
-        );
-
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
         );
     }
 }

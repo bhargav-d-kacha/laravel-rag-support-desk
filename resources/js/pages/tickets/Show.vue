@@ -1,221 +1,232 @@
 <script setup lang="ts">
-import { Head, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
+import { Head, router, useForm, usePoll } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
+import FlowStep from '@/components/FlowStep.vue';
 import InputError from '@/components/InputError.vue';
 import PriorityBadge from '@/components/PriorityBadge.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { dashboard } from '@/routes';
-import { claim, release, reply } from '@/routes/tickets';
-import type { AiStatus, Ticket, TicketMessage } from '@/types';
+import { approve, retry } from '@/routes/tickets';
+import type { Ticket } from '@/types';
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Tickets', href: dashboard() }] },
 });
 
-const props = defineProps<{ ticket: Ticket; messages: TicketMessage[] }>();
+const props = defineProps<{ ticket: Ticket; canRetry: boolean }>();
 
-const page = usePage();
-const isMine = computed(
-    () => props.ticket.assignee?.id === page.props.auth.user.id,
-);
-const conversation = computed(() =>
-    props.messages.filter((message) => message.status !== 'draft'),
-);
-const draft = computed(() =>
-    props.messages.find((message) => message.status === 'draft'),
-);
-const lastCustomerMessageId = computed(() =>
-    Math.max(
-        ...props.messages
-            .filter((message) => message.from_customer)
-            .map((message) => message.id),
-    ),
-);
+const sources = computed(() => props.ticket.sources ?? []);
+const isWorking = computed(() => props.ticket.status === 'working');
+const isAnswered = computed(() => props.ticket.status === 'answered');
 
-const aiNotes: Record<Exclude<AiStatus, 'pending' | 'drafted'>, string> = {
-    no_answer:
-        'The knowledge base does not answer this. Write the reply yourself.',
-    failed: 'The draft could not be written. The credit was returned.',
-    no_credits: 'No AI drafts are left this month. Write the reply yourself.',
-};
+const form = useForm({ reply: props.ticket.reply ?? '' });
 
-const deliveryNotes: Partial<Record<TicketMessage['status'], string>> = {
-    queued: 'Sending…',
-    sending: 'Sending…',
-    failed: 'Delivery could not be confirmed. Contact the customer directly.',
-};
-
-const form = useForm({ body: '', last_message_id: 0 });
-
-// Fill in a new draft, but never overwrite text the agent has changed.
+// Show a new draft, but never overwrite text the reviewer has changed.
 watch(
-    draft,
+    () => props.ticket.reply,
     (next, previous) => {
-        if (form.body === '' || form.body === previous?.body) {
-            form.body = next?.body ?? '';
+        if (form.reply === '' || form.reply === previous) {
+            form.reply = next ?? '';
         }
     },
-    { immediate: true },
 );
 
-usePoll(3000, { only: ['ticket', 'messages'] });
+const { start, stop } = usePoll(
+    2000,
+    { only: ['ticket', 'canRetry'] },
+    { autoStart: false },
+);
 
-function send() {
-    form.last_message_id = lastCustomerMessageId.value;
-    form.submit(reply(props.ticket.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            if (props.ticket.status !== 'open') {
-                form.reset();
-            }
-        },
-    });
+watch(isWorking, (working) => (working ? start() : stop()), {
+    immediate: true,
+});
+
+function percent(similarity: number): string {
+    return `${Math.round(similarity * 100)}%`;
 }
 </script>
 
 <template>
-    <Head :title="ticket.subject" />
+    <Head title="Ticket" />
 
-    <div class="mx-auto w-full max-w-3xl space-y-6 p-4">
-        <header class="flex flex-wrap items-start justify-between gap-4">
-            <div class="min-w-0 space-y-2">
-                <h1 class="text-lg font-semibold break-words">
-                    {{ ticket.subject }}
-                </h1>
-                <p class="text-sm break-words text-muted-foreground">
-                    {{ ticket.customer_name }} · {{ ticket.customer_email }}
-                </p>
-                <div class="flex flex-wrap gap-2">
-                    <PriorityBadge :priority="ticket.priority" />
-                    <Badge
-                        v-if="ticket.category"
-                        variant="outline"
-                        class="capitalize"
-                        >{{ ticket.category }}</Badge
-                    >
-                    <Badge variant="outline" class="capitalize">{{
-                        ticket.status
-                    }}</Badge>
-                </div>
-            </div>
-            <div class="flex items-center gap-3 text-sm">
-                <template v-if="isMine">
-                    <span class="text-muted-foreground">Assigned to you</span>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        @click="router.delete(release(ticket.id).url)"
-                        >Release</Button
-                    >
-                </template>
-                <span v-else-if="ticket.assignee" class="text-muted-foreground"
-                    >{{ ticket.assignee.name }} is working on this</span
-                >
+    <div class="mx-auto w-full max-w-3xl space-y-8 p-4">
+        <header class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-xl font-semibold tracking-tight">
+                Ticket #{{ ticket.id }}
+            </h1>
+            <div class="flex items-center gap-3">
+                <StatusBadge :status="ticket.status" />
                 <Button
-                    v-else
+                    v-if="canRetry"
+                    variant="outline"
                     size="sm"
-                    @click="router.post(claim(ticket.id).url)"
-                    >Claim ticket</Button
+                    @click="
+                        router.post(
+                            retry(ticket.id).url,
+                            {},
+                            { preserveScroll: true },
+                        )
+                    "
+                    >Ask the AI again</Button
                 >
             </div>
         </header>
 
-        <ol class="space-y-4">
-            <li
-                v-for="message in conversation"
-                :key="message.id"
-                class="max-w-[85%] rounded-xl border p-4"
-                :class="{ 'ml-auto bg-muted/50': !message.from_customer }"
+        <ol>
+            <FlowStep :number="1" title="Question" tag="Customer">
+                <div class="rounded-xl border p-4">
+                    <p class="text-xs text-muted-foreground">
+                        {{ ticket.customer_name }}
+                    </p>
+                    <p class="mt-1 text-sm break-words whitespace-pre-wrap">
+                        {{ ticket.question }}
+                    </p>
+                </div>
+            </FlowStep>
+
+            <FlowStep
+                :number="2"
+                title="Search the documents"
+                tag="RAG: retrieval"
+                hint="The question becomes a vector. The database returns the passages with the closest meaning."
             >
-                <p class="mb-1 text-xs text-muted-foreground">
-                    {{
-                        message.from_customer
-                            ? ticket.customer_name
-                            : (message.author ?? 'Support')
-                    }}
-                    · {{ new Date(message.created_at).toLocaleString() }}
-                </p>
-                <p class="text-sm break-words whitespace-pre-wrap">
-                    {{ message.body }}
+                <p
+                    v-if="isWorking"
+                    class="flex items-center gap-2 text-sm text-muted-foreground"
+                >
+                    <Spinner /> Searching…
                 </p>
                 <p
-                    v-if="deliveryNotes[message.status]"
-                    class="mt-2 text-xs"
-                    :class="
-                        message.status === 'failed'
-                            ? 'text-destructive'
-                            : 'text-muted-foreground'
-                    "
+                    v-else-if="!sources.length"
+                    class="text-sm text-muted-foreground"
                 >
-                    {{ deliveryNotes[message.status] }}
+                    {{
+                        ticket.status === 'failed'
+                            ? 'The search did not finish.'
+                            : 'No passages are saved for this reply.'
+                    }}
                 </p>
-            </li>
-        </ol>
-
-        <section
-            v-if="ticket.status === 'open'"
-            class="space-y-4 rounded-xl border p-4"
-        >
-            <h2 class="text-sm font-medium">Reply</h2>
-
-            <p
-                v-if="ticket.ai_status === 'pending'"
-                class="flex items-center gap-2 text-sm text-muted-foreground"
-            >
-                <Spinner /> Searching the knowledge base and writing a draft…
-            </p>
-            <p
-                v-else-if="ticket.ai_status !== 'drafted'"
-                class="text-sm text-muted-foreground"
-            >
-                {{ aiNotes[ticket.ai_status] }}
-            </p>
-
-            <form class="space-y-3" @submit.prevent="send">
-                <textarea
-                    v-model="form.body"
-                    aria-label="Reply"
-                    rows="8"
-                    maxlength="5000"
-                    required
-                    class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                />
-                <InputError :message="form.errors.body" />
-                <div class="flex items-center gap-3">
-                    <Button
-                        type="submit"
-                        :disabled="
-                            !isMine || form.processing || !form.body.trim()
-                        "
-                        >Approve and send</Button
-                    >
-                    <span v-if="!isMine" class="text-xs text-muted-foreground"
-                        >Claim the ticket to reply.</span
-                    >
-                </div>
-            </form>
-
-            <div v-if="draft?.citations.length" class="space-y-2">
-                <h3 class="text-xs font-medium text-muted-foreground">
-                    The draft is based on
-                </h3>
                 <details
-                    v-for="citation in draft.citations"
-                    :key="citation.id"
-                    class="rounded-lg border p-3 text-xs"
+                    v-for="source in sources"
+                    v-else
+                    :key="source.number"
+                    class="rounded-lg border p-3 text-sm"
+                    :class="{ 'border-primary': source.used }"
                 >
-                    <summary class="cursor-pointer font-medium">
-                        {{ citation.document }}, page {{ citation.page }}
+                    <summary class="cursor-pointer">
+                        <span class="font-medium"
+                            >[{{ source.number }}] {{ source.document }}, page
+                            {{ source.page }}</span
+                        >
+                        <span class="ml-2 text-muted-foreground"
+                            >{{ percent(source.similarity) }} similar</span
+                        >
+                        <Badge v-if="source.used" class="ml-2"
+                            >Used in the reply</Badge
+                        >
                     </summary>
                     <p
-                        class="mt-2 break-words whitespace-pre-wrap text-muted-foreground"
+                        class="mt-2 text-xs break-words whitespace-pre-wrap text-muted-foreground"
                     >
-                        {{ citation.content }}
+                        {{ source.content }}
                     </p>
                 </details>
-            </div>
-        </section>
+            </FlowStep>
+
+            <FlowStep
+                :number="3"
+                title="Sort and draft"
+                tag="AI: generation"
+                hint="The model gets the question and only these passages. It must name the ones it used."
+            >
+                <p
+                    v-if="isWorking"
+                    class="flex items-center gap-2 text-sm text-muted-foreground"
+                >
+                    <Spinner /> Waiting for the search…
+                </p>
+                <template v-else>
+                    <div
+                        v-if="ticket.priority || ticket.category"
+                        class="flex flex-wrap gap-2"
+                    >
+                        <PriorityBadge
+                            v-if="ticket.priority"
+                            :priority="ticket.priority"
+                        />
+                        <Badge
+                            v-if="ticket.category"
+                            variant="outline"
+                            class="capitalize"
+                            >{{ ticket.category }}</Badge
+                        >
+                    </div>
+                    <p v-if="ticket.summary" class="text-sm">
+                        {{ ticket.summary }}
+                    </p>
+                    <p
+                        v-if="ticket.status === 'no_answer'"
+                        class="rounded-lg bg-muted p-3 text-sm"
+                    >
+                        The documents do not answer this, so the AI did not
+                        write a reply. It does not guess.
+                    </p>
+                    <p
+                        v-if="ticket.status === 'failed'"
+                        class="text-sm text-destructive"
+                    >
+                        The AI service could not be reached. Ask it again, or
+                        write the reply yourself.
+                    </p>
+                </template>
+            </FlowStep>
+
+            <FlowStep
+                :number="4"
+                title="Check and approve"
+                tag="Human"
+                hint="The AI only suggests. A person decides what the customer gets."
+            >
+                <div
+                    v-if="isAnswered"
+                    class="rounded-xl border bg-muted/50 p-4"
+                >
+                    <p class="text-sm break-words whitespace-pre-wrap">
+                        {{ ticket.reply }}
+                    </p>
+                    <p class="mt-3 text-xs text-muted-foreground">
+                        Approved. This demo does not email the customer.
+                    </p>
+                </div>
+                <form
+                    v-else-if="!isWorking"
+                    class="space-y-3"
+                    @submit.prevent="
+                        form.submit(approve(ticket.id), {
+                            preserveScroll: true,
+                        })
+                    "
+                >
+                    <textarea
+                        v-model="form.reply"
+                        aria-label="Reply"
+                        rows="8"
+                        maxlength="5000"
+                        required
+                        placeholder="Write the reply yourself"
+                        class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    />
+                    <InputError :message="form.errors.reply" />
+                    <Button
+                        type="submit"
+                        :disabled="form.processing || !form.reply.trim()"
+                        >Approve reply</Button
+                    >
+                </form>
+            </FlowStep>
+        </ol>
     </div>
 </template>

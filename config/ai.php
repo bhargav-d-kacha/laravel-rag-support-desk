@@ -7,7 +7,8 @@ return [
 
     'caching' => [
         'embeddings' => [
-            'cache' => false,
+            // The same text is embedded once, so the sample document costs nothing after the first visitor.
+            'cache' => true,
             'store' => env('CACHE_STORE', 'database'),
             'individually' => true,
         ],

@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Description('Find the passages of the company knowledge base that are closest in meaning to a question.')]
+#[Description('Find the passages of the company documents that are closest in meaning to a question.')]
 class SearchKnowledgeBase extends Tool
 {
     public function handle(Request $request, Retriever $retriever): Response

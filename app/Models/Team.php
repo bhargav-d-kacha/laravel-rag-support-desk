@@ -12,9 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 /**
  * @property int $id
  * @property string $name
- * @property int $ai_credits
  */
-#[Fillable(['name', 'ai_credits'])]
+#[Fillable(['name'])]
 class Team extends Model
 {
     /** @use HasFactory<TeamFactory> */

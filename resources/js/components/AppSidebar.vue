@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, Inbox, Users } from '@lucide/vue';
+import { BookOpen, CircleHelp, Inbox, Plug } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -13,15 +13,16 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { dashboard, howItWorks } from '@/routes';
+import { show as connect } from '@/routes/connect';
 import { index as documents } from '@/routes/documents';
-import { show as team } from '@/routes/team';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     { title: 'Tickets', href: dashboard(), icon: Inbox },
     { title: 'Knowledge base', href: documents(), icon: BookOpen },
-    { title: 'Team and integrations', href: team(), icon: Users },
+    { title: 'MCP', href: connect(), icon: Plug },
+    { title: 'How it works', href: howItWorks(), icon: CircleHelp },
 ];
 </script>
 

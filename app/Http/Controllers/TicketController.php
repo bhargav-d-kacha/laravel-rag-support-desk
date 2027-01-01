@@ -2,14 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Tickets\ClaimTicket;
-use App\Actions\Tickets\ReceiveMessage;
-use App\Actions\Tickets\SendReply;
 use App\Enums\TicketStatus;
 use App\Http\Requests\StoreTicketRequest;
-use App\Models\DocumentChunk;
+use App\Jobs\AnswerTicket;
 use App\Models\Ticket;
-use App\Models\TicketMessage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,79 +15,75 @@ class TicketController extends Controller
 {
     public function index(Request $request): Response
     {
-        $team = $request->user()->team;
-        $status = TicketStatus::tryFrom((string) $request->query('status')) ?? TicketStatus::Open;
-
         return Inertia::render('Dashboard', [
-            'status' => $status,
-            'counts' => $team->tickets()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
-            'overdue' => $team->tickets()->where('status', TicketStatus::Open)->where('due_at', '<', now())->count(),
-            'aiCredits' => $team->ai_credits,
-            'tickets' => $team->tickets()
-                ->with('assignee:id,name')
-                ->where('status', $status)
-                ->orderBy('due_at', $status === TicketStatus::Open ? 'asc' : 'desc')
-                ->paginate(20)
-                ->withQueryString(),
+            'tickets' => $request->user()->team->tickets()
+                ->latest('id')
+                ->limit(50)
+                ->get(['id', 'customer_name', 'question', 'summary', 'status', 'priority', 'created_at']),
         ]);
     }
 
-    public function create(): Response
+    public function store(StoreTicketRequest $request): RedirectResponse
     {
-        return Inertia::render('tickets/Create');
-    }
+        $ticket = $request->user()->team->tickets()->create([
+            ...$request->validated(),
+            'status' => TicketStatus::Working,
+        ]);
 
-    public function store(StoreTicketRequest $request, ReceiveMessage $receive): RedirectResponse
-    {
-        return to_route('tickets.show', $receive->open($request->user()->team, $request->ticket()));
+        $this->askAi($ticket);
+
+        return to_route('tickets.show', $ticket);
     }
 
     public function show(Ticket $ticket): Response
     {
         return Inertia::render('tickets/Show', [
-            'ticket' => $ticket->load('assignee:id,name'),
-            'messages' => $ticket->messages()
-                ->with(['user:id,name', 'citations.document:id,name'])
-                ->oldest('id')
-                ->get()
-                ->map(fn (TicketMessage $message) => [
-                    ...$message->only(['id', 'from_customer', 'drafted_by_ai', 'status', 'body', 'created_at']),
-                    'author' => $message->user?->name,
-                    'citations' => $message->citations->map(fn (DocumentChunk $chunk) => [
-                        'id' => $chunk->id,
-                        'document' => $chunk->document->name,
-                        'page' => $chunk->page,
-                        'content' => $chunk->content,
-                    ]),
-                ]),
+            'ticket' => $ticket->makeHidden('team_id'),
+            'canRetry' => $ticket->canBeRetried(),
         ]);
     }
 
-    public function claim(Request $request, Ticket $ticket, ClaimTicket $claim): RedirectResponse
+    /**
+     * Search and draft again, for example after a missing document was uploaded.
+     */
+    public function retry(Ticket $ticket): RedirectResponse
     {
-        $claim->handle($ticket, $request->user());
+        if ($ticket->canBeRetried()) {
+            $ticket->update(['status' => TicketStatus::Working, 'reply' => null, 'sources' => null]);
+            $ticket->touch();
+
+            $this->askAi($ticket);
+        }
 
         return back();
     }
 
-    public function release(Request $request, Ticket $ticket, ClaimTicket $claim): RedirectResponse
+    /**
+     * Approve the reply. Nothing is final until a person has done this.
+     */
+    public function approve(Request $request, Ticket $ticket): RedirectResponse
     {
-        $claim->release($ticket, $request->user());
+        $data = $request->validate(['reply' => ['required', 'string', 'max:5000']]);
+
+        // The status is checked and changed in one statement, so a double click approves once.
+        $approved = Ticket::whereKey($ticket->id)
+            ->whereIn('status', [TicketStatus::Drafted, TicketStatus::NoAnswer, TicketStatus::Failed])
+            ->update(['status' => TicketStatus::Answered, 'reply' => $data['reply'], 'answered_at' => now()]);
+
+        Inertia::flash('toast', $approved === 1
+            ? ['type' => 'success', 'message' => __('Reply approved.')]
+            : ['type' => 'error', 'message' => __('This ticket can no longer be changed.')]);
 
         return back();
     }
 
-    public function reply(Request $request, Ticket $ticket, SendReply $send): RedirectResponse
+    /**
+     * Without a queue worker the job runs here. An AI failure is then reported and shown on the ticket, not as an error page.
+     */
+    protected function askAi(Ticket $ticket): void
     {
-        $data = $request->validate([
-            'body' => ['required', 'string', 'max:5000'],
-            'last_message_id' => ['required', 'integer'],
-        ]);
-
-        $send->handle($ticket, $request->user(), $data['body'], (int) $data['last_message_id']);
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Reply sent.')]);
-
-        return back();
+        rescue(function () use ($ticket) {
+            AnswerTicket::dispatch($ticket);
+        });
     }
 }

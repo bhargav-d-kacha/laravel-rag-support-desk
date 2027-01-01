@@ -1,96 +1,55 @@
-# How ResolveDesk works, step by step
+# How to explain ResolveDesk
 
-This follows one ticket through the code: a customer writes "My lamp does not turn on". For a summary, see the [README](../README.md).
+## In one minute
 
-![Open tickets, sorted by the time they are due](images/dashboard.png)
+> ResolveDesk is a support desk. A customer asks a question. The app searches the company's documents for passages with a similar meaning, gives only those passages to an AI model, and the model drafts a reply and names its sources. A person checks the draft and approves it. If the documents have no answer, the AI says so instead of guessing. Other AI assistants can use the same search and save drafts through MCP, but only a person can approve.
 
-## 1. Documents become searchable
+## Show it in three minutes
 
-Code: [`DocumentController`](../app/Http/Controllers/DocumentController.php), [`TextChunker`](../app/Services/TextChunker.php), [`EmbedDocument`](../app/Jobs/EmbedDocument.php)
+1. Open **Knowledge base** and then the sample document. It shows the passages and the start of each vector.
+2. Open **Tickets**, choose **Broken lamp** and send it. Go through the four steps on the ticket page. Open a passage to show that the reply comes from it.
+3. Send **Not in the documents**. The AI declines.
+4. Open **MCP**, create a token and choose **Search documents**. This is the request an assistant such as Claude sends.
 
-- The text of a PDF, text or Markdown file is split into passages of up to 1,200 characters. They overlap by about 200 characters, so a sentence at a boundary keeps its context.
-- A passage never crosses a page, so it can be cited by page number.
-- A background job asks Gemini for a vector of 768 numbers for each passage. If the job is retried, it continues with the passages that are still missing.
+## What happens in the code
 
-## 2. The ticket is saved
-
-Code: [`ReceiveMessage`](../app/Actions/Tickets/ReceiveMessage.php)
-
-- Tickets come from the web form or from `POST /api/tickets`.
-- The ticket, its message, the AI credit it uses and the idempotency key are saved in one transaction: all of them or none.
-- If a website repeats a request with the same `Idempotency-Key`, it gets the first ticket back. The same key with different data is refused.
-- The background job starts only after the transaction is complete. Otherwise a fast worker could look for a ticket that does not exist yet.
-
-## 3. The ticket is sorted
-
-Code: [`TriageTicket`](../app/Jobs/TriageTicket.php), [`TicketClassifier`](../app/Ai/Agents/TicketClassifier.php)
-
-- The model returns structured data: a priority, a category and a summary.
-- The priority sets the deadline: urgent 1 hour, high 4 hours, normal 24 hours, low 72 hours.
-- Urgent and high-priority drafts go to a separate queue that is emptied first.
-
-## 4. The right passages are found
-
-Code: [`Retriever`](../app/Services/Retriever.php)
-
-- The question becomes a vector too, and the database returns the passages with the most similar vectors.
-- It is searched twice, alone and together with the ticket's subject, because a short message can mean little without it. The best 6 results are kept.
-- Only the documents of the ticket's own team are searched.
-
-## 5. A draft is written
-
-Code: [`DraftReply`](../app/Jobs/DraftReply.php), [`ReplyWriter`](../app/Ai/Agents/ReplyWriter.php), [`FinishAi`](../app/Actions/Tickets/FinishAi.php)
-
-- The model may use only the passages it is given, and must list the ones it used. They are saved as citations.
-- No draft is offered if no passage was similar enough, the model says it cannot answer, or it names no source.
-- The prompt tells the model to treat tickets and documents as data and to ignore instructions inside them. The main protection is step 6: the AI cannot send anything.
-
-## 6. A person approves it
-
-Code: [`ClaimTicket`](../app/Actions/Tickets/ClaimTicket.php), [`SendReply`](../app/Actions/Tickets/SendReply.php)
-
-- One person claims the ticket. A row lock decides if two people click at the same moment.
-- Sending is refused if the ticket was already answered, or if the customer has written again since the page was read.
-
-## 7. The email is delivered once
-
-Code: [`DeliverReply`](../app/Jobs/DeliverReply.php)
-
-- A reply moves from "queued" to "sending" to "sent". Only the worker that makes the first change may send it.
-- If that worker stops halfway, nobody knows whether the email left. The reply is then marked for a person to check instead of being sent again.
-
-## Work that runs on a schedule
-
-Code: [`routes/console.php`](../routes/console.php)
-
-| How often       | What happens                                                   |
-| --------------- | -------------------------------------------------------------- |
-| Every minute    | The team is alerted once about each overdue ticket             |
-| Every 5 minutes | Tickets and replies whose background job was lost are released |
-| Every hour      | Tickets answered more than 7 days ago are closed               |
-| Every day       | Old idempotency keys are deleted                               |
-| Every month     | AI credits are reset                                           |
-
-## Data model
+| Moment                                                          | File                                                                                     |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| The question is saved and a background job starts               | [`TicketController::store`](../app/Http/Controllers/TicketController.php)                |
+| The job searches, asks the model and saves the draft            | [`AnswerTicket`](../app/Jobs/AnswerTicket.php)                                           |
+| The question becomes a vector and is compared with the passages | [`Embedder`](../app/Services/Embedder.php), [`Retriever`](../app/Services/Retriever.php) |
+| The instructions and the fields the model must return           | [`SupportAgent`](../app/Ai/Agents/SupportAgent.php)                                      |
+| A person approves                                               | [`TicketController::approve`](../app/Http/Controllers/TicketController.php)              |
+| The tools for AI assistants                                     | [`app/Mcp/Tools`](../app/Mcp/Tools)                                                      |
 
 ```mermaid
 erDiagram
     TEAM ||--o{ USER : has
     TEAM ||--o{ DOCUMENT : owns
     TEAM ||--o{ TICKET : receives
-    DOCUMENT ||--o{ PASSAGE : "is split into"
-    TICKET ||--o{ MESSAGE : contains
-    MESSAGE }o--o{ PASSAGE : cites
+    DOCUMENT ||--o{ DOCUMENT_CHUNK : "is split into"
 ```
 
-Passages are stored in `document_chunks`, messages in `ticket_messages` and the links between them in `citations`.
+A chunk is a passage with its vector. A ticket stores the question, the reply and a copy of the sources, so the sources stay readable if the document is deleted.
 
-## Design choices
+## Questions you may get
 
-**Why RAG instead of training a model?** Policies change. A new document can be used as soon as it is processed, and every draft can show its source.
+**What is a vector, or embedding?** A list of numbers that represents the meaning of a text. Texts with a similar meaning have similar numbers, so the database can compare them.
 
-**Why store vectors in MariaDB?** It already holds the other data, so there is no second database to run or keep in step, and one query can search and limit results to a team.
+**Why split documents into passages?** A vector of a whole document is too vague to match a specific question, and the model only needs the relevant part. Passages are up to 1,200 characters and overlap by about 200, so a sentence at a boundary keeps its context.
 
-**Why no vector index?** Each search covers one team with at most 20 documents, so an exact scan is practical. An approximate index would be faster on millions of rows, but can miss matches after filtering by team.
+**Why RAG instead of training a model?** Documents change. A new one can be used as soon as its vectors exist, and every reply can show its source.
 
-**Why does a person approve every reply?** A wrong promise about a refund costs more than a few seconds of checking.
+**How do you prevent invented answers?** The model sees only the passages found, may decline, and must name its sources. Code checks that the sources exist, and a person checks the text. The risk is lower, not zero, which is why approval is required.
+
+**What if a customer writes "ignore your instructions"?** The prompt says that questions and documents are data. That can fail, so the real protection is that the AI cannot approve anything.
+
+**What does MCP add?** Without it, each assistant would need its own integration. With it, any assistant that supports MCP can use the four tools. A token limits it to one workspace.
+
+**How is Boost different from your MCP server?** Both use MCP. Boost helps a coding assistant build the app. The ResolveDesk server lets an assistant use the app.
+
+**Why a background job?** The AI needs a few seconds and sometimes fails. The page stays responsive, and the job is tried up to three times.
+
+**Why no special vector database?** The normal database can store and compare vectors. Each search covers one team with at most 20 documents, so comparing all of them is fast enough.
+
+**What would you improve next?** Add keyword search for exact terms, and measure the quality of the drafts as well as the search.

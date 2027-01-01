@@ -74,11 +74,7 @@ function upload(event: Event) {
 }
 
 function remove(document: DocumentSummary) {
-    if (
-        window.confirm(
-            `Delete “${document.name}” and all of its questions? This cannot be undone.`,
-        )
-    ) {
+    if (window.confirm(`Delete “${document.name}”? This cannot be undone.`)) {
         router.delete(destroy(document.id).url, { preserveScroll: true });
     }
 }
@@ -91,7 +87,7 @@ function remove(document: DocumentSummary) {
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 title="Knowledge base"
-                description="Reply drafts are based on these documents only."
+                description="The AI answers from these documents only. Open one to see its passages and vectors."
             />
             <div>
                 <input

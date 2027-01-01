@@ -70,7 +70,7 @@ class EvaluateRetrieval extends Command
      *
      * @param  list<array{position: int, page: int, content: string}>  $chunks
      * @param  list<array{subject: string, body: string, expected: string|null}>  $questions
-     * @return Collection<int, array{question: string, expected: string|null, passages: list<array{number: int, id: int, page: int, content: string, similarity: float}>}>
+     * @return Collection<int, array{question: string, expected: string|null, passages: list<array{number: int, document: string, page: int, content: string, similarity: float}>}>
      */
     private function retrieveAll(Retriever $retriever, array $chunks, array $questions): Collection
     {
@@ -80,7 +80,7 @@ class EvaluateRetrieval extends Command
         DB::beginTransaction();
 
         try {
-            $team = Team::create(['name' => 'Retrieval evaluation', 'ai_credits' => 0]);
+            $team = Team::create(['name' => 'Retrieval evaluation']);
             $document = $team->documents()->create(['name' => 'knowledge-base.md', 'status' => Document::PROCESSING, 'page_count' => 1]);
             $document->chunks()->createMany($chunks);
             $this->withinQuota(fn () => EmbedDocument::dispatchSync($document));
@@ -88,7 +88,7 @@ class EvaluateRetrieval extends Command
             return (new Collection($questions))->chunk(self::BATCH)->flatMap(function (Collection $batch) use ($retriever, $team) {
                 $batch = array_values($batch->all());
                 $found = $this->withinQuota(fn () => $retriever->retrieveMany($team, array_map(
-                    fn (array $question) => ['question' => $question['body'], 'context' => $question['subject']],
+                    fn (array $question) => "{$question['subject']}: {$question['body']}",
                     $batch,
                 )));
 
@@ -122,7 +122,7 @@ class EvaluateRetrieval extends Command
     }
 
     /**
-     * @param  Collection<int, array{question: string, expected: string|null, passages: list<array{number: int, id: int, page: int, content: string, similarity: float}>}>  $results
+     * @param  Collection<int, array{question: string, expected: string|null, passages: list<array{number: int, document: string, page: int, content: string, similarity: float}>}>  $results
      * @return list<string>
      */
     private function row(Collection $results, float $threshold, bool $isCurrent): array
@@ -141,15 +141,15 @@ class EvaluateRetrieval extends Command
         ];
     }
 
-    /** @param  Collection<int, array{question: string, expected: string|null, passages: list<array{number: int, id: int, page: int, content: string, similarity: float}>}>  $results */
+    /** @param  Collection<int, array{question: string, expected: string|null, passages: list<array{number: int, document: string, page: int, content: string, similarity: float}>}>  $results */
     private function hitRate(Collection $results, float $threshold): float
     {
         return (float) $this->answerable($results)->avg(fn (array $result) => $this->rank($result, $threshold) === null ? 0 : 1);
     }
 
     /**
-     * @param  Collection<int, array{question: string, expected: string|null, passages: list<array{number: int, id: int, page: int, content: string, similarity: float}>}>  $results
-     * @return Collection<int, array{question: string, expected: string|null, passages: list<array{number: int, id: int, page: int, content: string, similarity: float}>}>
+     * @param  Collection<int, array{question: string, expected: string|null, passages: list<array{number: int, document: string, page: int, content: string, similarity: float}>}>  $results
+     * @return Collection<int, array{question: string, expected: string|null, passages: list<array{number: int, document: string, page: int, content: string, similarity: float}>}>
      */
     private function answerable(Collection $results): Collection
     {
@@ -159,7 +159,7 @@ class EvaluateRetrieval extends Command
     /**
      * Get the position of the first passage that contains the expected text.
      *
-     * @param  array{question: string, expected: string|null, passages: list<array{number: int, id: int, page: int, content: string, similarity: float}>}  $result
+     * @param  array{question: string, expected: string|null, passages: list<array{number: int, document: string, page: int, content: string, similarity: float}>}  $result
      */
     private function rank(array $result, float $threshold): ?int
     {

@@ -1,39 +1,60 @@
 <?php
 
+use App\Models\Document;
 use App\Models\Team;
 use App\Models\User;
-use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Queue;
+use Laravel\Ai\Embeddings;
+use Laravel\Ai\Prompts\EmbeddingsPrompt;
 
-$details = ['name' => 'New', 'email' => 'new@example.com', 'password' => 'password', 'password_confirmation' => 'password'];
+test('a visitor gets a workspace with a searchable sample document, without an account', function () {
+    Embeddings::fake(fn (EmbeddingsPrompt $prompt) => array_map(fn () => axis(1), $prompt->inputs));
 
-test('a new account gets its own team', function () use ($details) {
-    $this->post(route('register.store'), $details);
+    $this->post(route('demo.store'))->assertRedirect(route('dashboard'));
 
-    expect(User::sole()->team->name)->toBe("New's team");
+    $this->assertAuthenticatedAs(User::sole());
+    expect(User::sole()->team->documents()->sole()->status)->toBe(Document::READY);
+    $this->get(route('dashboard'))->assertOk();
 });
 
-test('an invited colleague joins the team', function () use ($details) {
-    $team = Team::factory()->create();
+test('opening the demo again keeps the same workspace', function () {
+    Queue::fake();
 
-    $this->get(URL::temporarySignedRoute('team.join', now()->addDay(), $team))->assertRedirect(route('register'));
-    $this->post(route('register.store'), $details);
+    $this->post(route('demo.store'));
+    $this->post(route('demo.store'))->assertRedirect(route('dashboard'));
 
-    expect(User::sole()->team_id)->toBe($team->id);
+    expect(Team::count())->toBe(1);
 });
 
-test('an invitation cannot be forged', function () {
-    $this->get(route('team.join', Team::factory()->create()))->assertForbidden();
+test('visitors get separate workspaces, and one address cannot create them without limit', function () {
+    Queue::fake();
+
+    foreach (range(1, 10) as $visit) {
+        $this->post(route('demo.store'))->assertRedirect();
+        auth()->logout();
+    }
+
+    expect(User::distinct()->count('team_id'))->toBe(10);
+    $this->post(route('demo.store'))->assertTooManyRequests();
 });
 
-test('tokens can be created and only revoked by their owner', function () {
+test('login and registration do not exist', function (string $path) {
+    $this->get($path)->assertNotFound();
+    $this->post($path)->assertNotFound();
+})->with(['/login', '/register', '/forgot-password']);
+
+test('MCP tokens can be created and only revoked by their owner', function () {
     $user = User::factory()->create();
     $foreign = User::factory()->create()->createToken('x')->accessToken;
     $this->actingAs($user);
 
-    $this->post(route('team.tokens.store'), ['name' => 'Site', 'ability' => 'tickets'])->assertRedirect();
-    $this->post(route('team.tokens.store'), ['name' => 'Bad', 'ability' => '*'])->assertSessionHasErrors('ability');
-    $this->delete(route('team.tokens.destroy', $foreign->id));
+    $this->post(route('connect.tokens.store'))->assertRedirect();
+    $this->delete(route('connect.tokens.destroy', $foreign->id));
 
-    expect($user->tokens()->sole()->abilities)->toBe(['tickets'])->and($foreign->fresh())->not->toBeNull();
-    $this->get(route('team.show'))->assertOk();
+    expect($user->tokens()->sole()->abilities)->toBe(['mcp'])->and($foreign->fresh())->not->toBeNull();
+    $this->get(route('connect.show'))->assertOk();
+});
+
+test('the explanation page is public', function () {
+    $this->get(route('how-it-works'))->assertOk();
 });

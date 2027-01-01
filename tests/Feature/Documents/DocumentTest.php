@@ -87,7 +87,9 @@ test('users only see and delete their own documents', function () {
     $this->get(route('documents.index'))->assertInertia(fn ($page) => $page
         ->component('documents/Index')->has('documents', 1)->where('documents.0.id', $mine->id));
 
-    $this->get(route('documents.show', $mine))->assertOk();
+    $mine->chunks()->create(['position' => 0, 'page' => 1, 'content' => 'Hello', 'embedding' => axis(1)]);
+    $this->get(route('documents.show', $mine))->assertInertia(fn ($page) => $page
+        ->where('passages.0.content', 'Hello')->has('passages.0.vector', 4));
     $this->get(route('documents.show', $theirs))->assertNotFound();
     $this->delete(route('documents.destroy', $theirs))->assertNotFound();
     $this->delete(route('documents.destroy', $mine))->assertRedirect(route('documents.index'));
@@ -95,9 +97,9 @@ test('users only see and delete their own documents', function () {
     expect(Document::pluck('id')->all())->toBe([$theirs->id]);
 });
 
-test('guests are sent to the login page', function () {
+test('guests are sent to the home page', function () {
     $document = Document::factory()->create();
     auth()->logout();
 
-    $this->get(route('documents.show', $document))->assertRedirect(route('login'));
+    $this->get(route('documents.show', $document))->assertRedirect(route('home'));
 });

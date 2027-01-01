@@ -1,41 +1,40 @@
-export type TicketStatus = 'open' | 'answered' | 'closed';
-export type Priority = 'urgent' | 'high' | 'normal' | 'low';
-export type AiStatus =
-    | 'pending'
+export type TicketStatus =
+    | 'working'
     | 'drafted'
     | 'no_answer'
     | 'failed'
-    | 'no_credits';
+    | 'answered';
+export type Priority = 'urgent' | 'high' | 'normal' | 'low';
+
+export type Source = {
+    number: number;
+    document: string;
+    page: number;
+    content: string;
+    similarity: number;
+    used: boolean;
+};
 
 export type Ticket = {
     id: number;
     customer_name: string;
-    customer_email: string;
-    subject: string;
+    question: string;
     status: TicketStatus;
-    priority: Priority;
+    priority: Priority | null;
     category: string | null;
     summary: string | null;
-    ai_status: AiStatus;
-    due_at: string;
+    reply: string | null;
+    sources: Source[] | null;
     created_at: string;
-    assignee: { id: number; name: string } | null;
 };
 
-export type Citation = {
-    id: number;
-    document: string;
-    page: number;
-    content: string;
-};
-
-export type TicketMessage = {
-    id: number;
-    from_customer: boolean;
-    drafted_by_ai: boolean;
-    status: 'received' | 'draft' | 'queued' | 'sending' | 'sent' | 'failed';
-    body: string;
-    created_at: string;
-    author: string | null;
-    citations: Citation[];
-};
+export type TicketSummary = Pick<
+    Ticket,
+    | 'id'
+    | 'customer_name'
+    | 'question'
+    | 'summary'
+    | 'status'
+    | 'priority'
+    | 'created_at'
+>;

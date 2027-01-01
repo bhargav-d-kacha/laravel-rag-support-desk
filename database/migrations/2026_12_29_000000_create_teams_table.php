@@ -24,7 +24,7 @@ return new class extends Migration
         foreach (DB::table('users')->orderBy('id')->get(['id', 'name']) as $user) {
             $teamId = DB::table('teams')->insertGetId([
                 'name' => "{$user->name}'s team",
-                'ai_credits' => config('resolvedesk.monthly_ai_credits'),
+                'ai_credits' => 200,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

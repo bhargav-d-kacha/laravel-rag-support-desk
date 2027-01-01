@@ -6,6 +6,7 @@ use App\Exceptions\UnreadableDocument;
 use App\Http\Requests\StoreDocumentRequest;
 use App\Jobs\EmbedDocument;
 use App\Models\Document;
+use App\Models\DocumentChunk;
 use App\Services\TextChunker;
 use App\Services\TextExtractor;
 use Illuminate\Http\RedirectResponse;
@@ -62,7 +63,11 @@ class DocumentController extends Controller
     {
         return Inertia::render('documents/Show', [
             'document' => $document->only(['id', 'name', 'status', 'page_count']),
-            'questions' => $document->questions()->oldest('id')->get(['id', 'question', 'answer', 'sources']),
+            'dimensions' => config('rag.dimensions'),
+            'passages' => $document->chunks()->orderBy('position')->limit(100)->get()->map(fn (DocumentChunk $chunk) => [
+                ...$chunk->only(['id', 'page', 'content']),
+                'vector' => $chunk->embedding === null ? null : array_slice($chunk->embedding, 0, 4),
+            ]),
         ]);
     }
 

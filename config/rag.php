@@ -15,9 +15,6 @@ return [
     'top_k' => 6,
     'min_similarity' => (float) env('RAG_MIN_SIMILARITY', 0.55),
 
-    // Previous question / answer pairs included for follow-up questions.
-    'history' => 4,
-
     // Limits that keep a public demo's API usage under control.
     'max_upload_kb' => (int) env('RAG_MAX_UPLOAD_KB', 4096),
     'max_pages' => 200,

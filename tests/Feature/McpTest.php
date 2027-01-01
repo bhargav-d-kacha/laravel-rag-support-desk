@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\MessageStatus;
 use App\Enums\TicketStatus;
 use App\Mcp\Servers\ResolveDeskServer;
 use App\Mcp\Tools\GetTicket;
@@ -14,17 +13,17 @@ use Laravel\Ai\Embeddings;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
-    $this->ticket = Ticket::factory()->for($this->user->team)->create(['subject' => 'Broken lamp']);
-    $this->foreign = Ticket::factory()->create(['subject' => 'Foreign subject']);
+    $this->ticket = Ticket::factory()->for($this->user->team)->create(['question' => 'Broken lamp']);
+    $this->foreign = Ticket::factory()->create(['question' => 'Foreign question']);
 });
 
 test('tickets can be listed and read, but only those of the team', function () {
     $server = fn () => ResolveDeskServer::actingAs($this->user);
 
-    $server()->tool(ListTickets::class)->assertOk()->assertSee('Broken lamp')->assertDontSee('Foreign subject');
+    $server()->tool(ListTickets::class)->assertOk()->assertSee('Broken lamp')->assertDontSee('Foreign question');
     $server()->tool(GetTicket::class, ['ticket_id' => $this->ticket->id])->assertOk()->assertSee('Broken lamp');
     $server()->tool(GetTicket::class, ['ticket_id' => $this->foreign->id])->assertHasErrors();
-    $server()->tool(SaveDraft::class, ['ticket_id' => $this->foreign->id, 'body' => 'x'])->assertHasErrors();
+    $server()->tool(SaveDraft::class, ['ticket_id' => $this->foreign->id, 'reply' => 'x'])->assertHasErrors();
 });
 
 test('the knowledge base can be searched', function () {
@@ -36,17 +35,19 @@ test('the knowledge base can be searched', function () {
         ->assertOk()->assertSee('Lamps have a warranty.');
 });
 
-test('a draft is replaced and never sent', function () {
-    foreach (['First', 'Second'] as $body) {
-        ResolveDeskServer::actingAs($this->user)->tool(SaveDraft::class, ['ticket_id' => $this->ticket->id, 'body' => $body])->assertOk();
+test('a draft is replaced and still needs approval', function () {
+    foreach (['First', 'Second'] as $reply) {
+        ResolveDeskServer::actingAs($this->user)->tool(SaveDraft::class, ['ticket_id' => $this->ticket->id, 'reply' => $reply])->assertOk();
     }
 
-    $draft = $this->ticket->messages()->sole();
-
-    expect($draft->body)->toBe('Second')
-        ->and($draft->status)->toBe(MessageStatus::Draft)
-        ->and($this->ticket->fresh()->status)->toBe(TicketStatus::Open);
+    expect($this->ticket->fresh())->reply->toBe('Second')->status->toBe(TicketStatus::Drafted);
 });
+
+test('a draft cannot be saved while the AI is writing or after approval', function (TicketStatus $status) {
+    $this->ticket->update(['status' => $status]);
+
+    ResolveDeskServer::actingAs($this->user)->tool(SaveDraft::class, ['ticket_id' => $this->ticket->id, 'reply' => 'x'])->assertHasErrors();
+})->with([TicketStatus::Working, TicketStatus::Answered]);
 
 test('the endpoint needs an mcp token', function () {
     $call = fn (?string $token) => $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], array_filter([
@@ -54,7 +55,7 @@ test('the endpoint needs an mcp token', function () {
     ]));
 
     $call(null)->assertUnauthorized();
-    $call($this->user->createToken('api', ['tickets'])->plainTextToken)->assertForbidden();
+    $call($this->user->createToken('api', ['other'])->plainTextToken)->assertForbidden();
     app('auth')->forgetGuards();
     $call($this->user->createToken('mcp', ['mcp'])->plainTextToken)->assertOk()->assertSee('search-knowledge-base');
 });

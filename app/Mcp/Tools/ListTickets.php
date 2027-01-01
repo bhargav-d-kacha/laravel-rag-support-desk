@@ -5,6 +5,7 @@ namespace App\Mcp\Tools;
 use App\Enums\TicketStatus;
 use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\JsonSchema\Types\Type;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
@@ -14,7 +15,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Description('List up to 25 support tickets, the ones due first at the top.')]
+#[Description('List the 25 newest support tickets, optionally only those with one status.')]
 class ListTickets extends Tool
 {
     public function handle(Request $request): Response
@@ -25,15 +26,15 @@ class ListTickets extends Tool
         $user = $request->user();
 
         return Response::json($user->team->tickets()
-            ->where('status', $data['status'] ?? TicketStatus::Open->value)
-            ->orderBy('due_at')
+            ->when($data['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+            ->latest('id')
             ->limit(25)
-            ->get(['id', 'subject', 'summary', 'status', 'priority', 'category', 'due_at']));
+            ->get(['id', 'customer_name', 'question', 'summary', 'status', 'priority', 'category']));
     }
 
     /** @return array<string, Type> */
     public function schema(JsonSchema $schema): array
     {
-        return ['status' => $schema->string()->enum(TicketStatus::class)->description('Defaults to open.')];
+        return ['status' => $schema->string()->enum(TicketStatus::class)];
     }
 }

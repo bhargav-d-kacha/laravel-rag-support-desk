@@ -1,0 +1,29 @@
+# Runs the queue worker and scheduler for a site whose host cannot keep a process running, such as Vercel.
+# Both sides must use the same APP_NAME, APP_KEY, DB_URL and REDIS_URL.
+#
+#   docker compose -f docker-compose.worker.yml up -d --build
+name: resolvedesk-worker
+
+x-worker: &worker
+    image: resolvedesk-worker
+    env_file: .env.production
+    restart: unless-stopped
+
+services:
+    horizon:
+        <<: *worker
+        build: .
+        command: ['php', 'artisan', 'horizon']
+        environment:
+            QUEUE_CONNECTION: redis
+            HORIZON_MAX_PROCESSES: 3
+        # Lets a running AI job finish before the container stops.
+        stop_grace_period: 70s
+
+    scheduler:
+        <<: *worker
+        command: ['php', 'artisan', 'schedule:work']
+        environment:
+            QUEUE_CONNECTION: redis
+        depends_on:
+            - horizon

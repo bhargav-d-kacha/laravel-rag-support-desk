@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Description('Get one support ticket with its full conversation.')]
+#[Description('Get one support ticket with the question, the current reply and its sources.')]
 class GetTicket extends Tool
 {
     public function handle(Request $request): Response
@@ -27,10 +27,9 @@ class GetTicket extends Tool
             return Response::error('Ticket not found.');
         }
 
-        return Response::json([
-            ...$ticket->only(['id', 'customer_name', 'subject', 'summary', 'status', 'priority', 'category', 'due_at']),
-            'messages' => $ticket->messages()->oldest('id')->get(['id', 'from_customer', 'status', 'body', 'created_at']),
-        ]);
+        return Response::json($ticket->only([
+            'id', 'customer_name', 'question', 'summary', 'status', 'priority', 'category', 'reply', 'sources',
+        ]));
     }
 
     /** @return array<string, Type> */

@@ -1,20 +1,21 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { Button } from '@/components/ui/button';
-import { dashboard, login, register } from '@/routes';
+import { Head } from '@inertiajs/vue3';
+import PublicHeader from '@/components/PublicHeader.vue';
+import StartDemoButton from '@/components/StartDemoButton.vue';
 
 const steps = [
+    { title: 'A customer asks', text: '“My lamp does not turn on.”' },
     {
-        title: 'Sorted on arrival',
-        text: 'Each ticket gets a priority, a category and a summary, and the urgent ones are handled first.',
+        title: 'Search finds the facts',
+        text: 'The closest passages from the company’s own documents.',
     },
     {
-        title: 'Drafted from your documents',
-        text: 'Replies use only your own knowledge base, and show the passages they are based on.',
+        title: 'AI drafts a reply',
+        text: 'Using only those passages, and showing which ones.',
     },
     {
-        title: 'Approved by a person',
-        text: 'Nothing is sent until someone on your team has read it. If the documents have no answer, you are told so.',
+        title: 'A person approves',
+        text: 'The AI suggests. It never has the last word.',
     },
 ];
 </script>
@@ -23,41 +24,35 @@ const steps = [
     <Head title="Welcome" />
 
     <div class="flex min-h-screen flex-col bg-background text-foreground">
-        <header
-            class="mx-auto flex w-full max-w-4xl items-center justify-between p-6"
-        >
-            <span class="font-semibold">{{ $page.props.name }}</span>
-            <nav class="flex gap-2">
-                <Button v-if="$page.props.auth.user" as-child>
-                    <Link :href="dashboard()">My tickets</Link>
-                </Button>
-                <template v-else>
-                    <Button variant="ghost" as-child>
-                        <Link :href="login()">Log in</Link>
-                    </Button>
-                    <Button as-child>
-                        <Link :href="register()">Register</Link>
-                    </Button>
-                </template>
-            </nav>
-        </header>
+        <PublicHeader />
 
         <main
             class="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-12 p-6"
         >
             <div class="max-w-2xl space-y-4">
                 <h1 class="text-4xl font-semibold tracking-tight text-balance">
-                    Answer support tickets from the documents you already have
+                    Support replies, drafted by AI from your own documents
                 </h1>
                 <p class="text-lg text-muted-foreground">
-                    ResolveDesk sorts incoming tickets and drafts the replies.
-                    Your team checks and sends them.
+                    ResolveDesk finds the answer in the company’s documents,
+                    writes a draft and shows its sources. A person approves it.
+                </p>
+                <StartDemoButton />
+                <p class="text-sm text-muted-foreground">
+                    No account needed. You get a private workspace with a sample
+                    document.
                 </p>
             </div>
 
-            <ol class="grid gap-6 sm:grid-cols-3">
-                <li v-for="step in steps" :key="step.title" class="space-y-1">
-                    <h2 class="font-medium">{{ step.title }}</h2>
+            <ol class="grid gap-6 sm:grid-cols-4">
+                <li
+                    v-for="(step, index) in steps"
+                    :key="step.title"
+                    class="space-y-1 border-t pt-4"
+                >
+                    <h2 class="font-medium">
+                        {{ index + 1 }}. {{ step.title }}
+                    </h2>
                     <p class="text-sm text-muted-foreground">{{ step.text }}</p>
                 </li>
             </ol>

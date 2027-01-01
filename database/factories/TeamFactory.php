@@ -11,6 +11,6 @@ class TeamFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
-        return ['name' => fake()->company(), 'ai_credits' => 10];
+        return ['name' => fake()->company()];
     }
 }

@@ -11,6 +11,13 @@ class PasswordConfirmationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->markTestSkipped('Accounts were replaced by the demo workspace.');
+    }
+
     public function test_confirm_password_screen_can_be_rendered()
     {
         $user = User::factory()->create();
