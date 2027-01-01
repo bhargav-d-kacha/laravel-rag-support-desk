@@ -31,6 +31,12 @@ const statusLabels: Record<DocumentStatus, string> = {
     failed: 'Failed',
 };
 
+const statusVariants = {
+    processing: 'info',
+    ready: 'success',
+    failed: 'destructive',
+} as const;
+
 const { start, stop } = usePoll(
     2000,
     { only: ['documents'] },
@@ -84,7 +90,7 @@ function remove(document: DocumentSummary) {
 <template>
     <Head title="Knowledge base" />
 
-    <div class="mx-auto w-full max-w-3xl space-y-6 p-4">
+    <div class="mx-auto w-full max-w-3xl space-y-6 p-4 lg:max-w-6xl">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 title="Knowledge base"
@@ -112,13 +118,16 @@ function remove(document: DocumentSummary) {
 
         <InputError :message="form.errors.file" />
 
-        <ul v-if="documents.length" class="divide-y rounded-xl border">
+        <ul v-if="documents.length" class="divide-y rounded-xl border bg-card">
             <li
                 v-for="document in documents"
                 :key="document.id"
                 class="flex items-center gap-3 p-4"
             >
-                <FileText class="size-5 shrink-0 text-muted-foreground" />
+                <span
+                    class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground"
+                    ><FileText class="size-5"
+                /></span>
                 <Link :href="show(document.id)" class="min-w-0 flex-1">
                     <span
                         class="block truncate text-sm font-medium hover:underline"
@@ -129,13 +138,7 @@ function remove(document: DocumentSummary) {
                         {{ document.page_count === 1 ? 'page' : 'pages' }}
                     </span>
                 </Link>
-                <Badge
-                    :variant="
-                        document.status === 'failed'
-                            ? 'destructive'
-                            : 'secondary'
-                    "
-                >
+                <Badge :variant="statusVariants[document.status]">
                     {{ statusLabels[document.status] }}
                 </Badge>
                 <Button

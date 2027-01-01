@@ -109,7 +109,7 @@ const questions = [
                     :tag="step.tag"
                 >
                     <p class="text-sm">{{ step.text }}</p>
-                    <p class="rounded-md bg-muted/50 px-3 py-2 text-sm">
+                    <p class="rounded-md border bg-card px-3 py-2 text-sm">
                         <span class="font-medium">Example:</span>
                         {{ step.example }}
                     </p>
@@ -124,14 +124,14 @@ const questions = [
                     The four technologies
                 </h2>
                 <div
-                    class="hidden gap-6 text-xs text-muted-foreground sm:grid sm:grid-cols-[10rem_1fr_1fr]"
+                    class="hidden gap-6 px-4 text-xs text-muted-foreground sm:grid sm:grid-cols-[10rem_1fr_1fr]"
                     aria-hidden="true"
                 >
                     <span>Technology</span>
                     <span>What it is</span>
                     <span>What it does here</span>
                 </div>
-                <dl class="divide-y border-y">
+                <dl class="divide-y rounded-xl border bg-card px-4">
                     <div
                         v-for="part in parts"
                         :key="part.name"

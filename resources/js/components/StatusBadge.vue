@@ -13,11 +13,11 @@ const labels: Record<TicketStatus, string> = {
 };
 
 const variants = {
-    working: 'outline',
-    drafted: 'default',
-    no_answer: 'secondary',
+    working: 'info',
+    drafted: 'warning',
+    no_answer: 'outline',
     failed: 'destructive',
-    answered: 'secondary',
+    answered: 'success',
 } as const;
 </script>
 

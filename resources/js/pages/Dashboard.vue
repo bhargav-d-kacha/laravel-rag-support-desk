@@ -72,7 +72,7 @@ usePoll(5000, { only: ['tickets', 'documents', 'hasSample'] });
     <Head title="Tickets" />
 
     <div
-        class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 lg:h-[calc(100svh-5rem)] lg:min-h-[32rem] lg:max-w-6xl lg:gap-4"
+        class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 lg:h-[calc(100svh-3.5rem)] lg:min-h-[32rem] lg:max-w-6xl lg:gap-4"
     >
         <section class="space-y-3">
             <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -86,14 +86,16 @@ usePoll(5000, { only: ['tickets', 'documents', 'hasSample'] });
                     >
                 </p>
             </div>
-            <ol class="grid gap-4 rounded-xl bg-muted/60 p-4 sm:grid-cols-3">
+            <ol
+                class="grid gap-4 rounded-xl bg-hero p-4 text-hero-foreground sm:grid-cols-3"
+            >
                 <li
                     v-for="(step, index) in steps"
                     :key="step.title"
                     class="flex gap-3"
                 >
                     <span
-                        class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground"
+                        class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
                         >{{ index + 1 }}</span
                     >
                     <div class="min-w-0 text-sm">
@@ -106,7 +108,7 @@ usePoll(5000, { only: ['tickets', 'documents', 'hasSample'] });
                             >
                             <template v-else>{{ step.title }}</template>
                         </h2>
-                        <p class="text-muted-foreground">{{ step.text }}</p>
+                        <p class="text-hero-muted">{{ step.text }}</p>
                     </div>
                 </li>
             </ol>
@@ -117,7 +119,7 @@ usePoll(5000, { only: ['tickets', 'documents', 'hasSample'] });
         >
             <Form
                 v-bind="store.form()"
-                class="flex min-h-0 flex-col gap-3 rounded-xl border p-4 shadow-xs"
+                class="flex min-h-0 flex-col gap-3 rounded-xl border bg-card p-4"
                 v-slot="{ errors, processing }"
             >
                 <div>
@@ -186,7 +188,7 @@ usePoll(5000, { only: ['tickets', 'documents', 'hasSample'] });
             </Form>
 
             <section
-                class="flex min-h-0 flex-col overflow-hidden rounded-xl border shadow-xs"
+                class="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card"
             >
                 <div class="border-b p-4">
                     <h2 class="font-semibold">Tickets</h2>

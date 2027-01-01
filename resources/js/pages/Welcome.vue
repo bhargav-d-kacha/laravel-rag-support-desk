@@ -46,40 +46,44 @@ const steps = [
     <Head title="Welcome" />
 
     <div class="flex min-h-screen flex-col bg-background text-foreground">
-        <PublicHeader class="lg:max-w-6xl lg:py-4" />
+        <PublicHeader class="lg:max-w-6xl lg:py-3" />
 
         <main
-            class="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-12 p-6 pb-16 lg:max-w-6xl lg:gap-6 lg:py-3"
+            class="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-12 p-6 pb-16 lg:max-w-6xl lg:gap-4 lg:py-3"
         >
-            <div class="grid gap-12 lg:grid-cols-2 lg:items-center">
-                <div class="max-w-2xl space-y-4">
+            <div class="grid gap-6 lg:grid-cols-2">
+                <div
+                    class="flex flex-col justify-center gap-4 rounded-2xl bg-hero p-6 text-hero-foreground lg:gap-3 lg:px-7"
+                >
                     <h1
-                        class="text-4xl font-semibold tracking-tight text-balance"
+                        class="text-4xl font-semibold tracking-tight text-balance lg:text-3xl"
                     >
                         AI support desk that answers customer questions from
                         company documents
                     </h1>
-                    <p class="text-lg text-muted-foreground">
+                    <p class="text-lg text-hero-muted lg:text-base">
                         Reading long Terms &amp; Conditions is hard. Asking a
                         question is easy. AI finds the answer in the document
                         and drafts the reply. Your support team approves it.
                     </p>
                     <StartDemoButton />
-                    <p class="text-sm text-muted-foreground">
+                    <p class="text-sm text-hero-muted">
                         No account needed. You get a private workspace with
                         sample Terms &amp; Conditions.
                     </p>
                 </div>
 
-                <section class="space-y-4 lg:space-y-3">
+                <section
+                    class="space-y-4 rounded-2xl border bg-card p-6 lg:space-y-2 lg:p-5"
+                >
                     <h2 class="text-xl font-semibold tracking-tight">
                         Why I made this project
                     </h2>
-                    <dl class="divide-y border-y">
+                    <dl class="divide-y border-t">
                         <div
                             v-for="reason in reasons"
                             :key="reason.title"
-                            class="grid gap-1 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6 lg:grid-cols-[11rem_1fr] lg:gap-4 lg:py-2.5 lg:text-sm"
+                            class="grid gap-1 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6 lg:grid-cols-[11rem_1fr] lg:gap-4 lg:py-2 lg:text-sm"
                         >
                             <dt class="font-medium">{{ reason.title }}</dt>
                             <dd class="text-muted-foreground">

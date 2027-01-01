@@ -6,8 +6,8 @@ defineProps<{ priority: Priority }>();
 
 const variants = {
     urgent: 'destructive',
-    high: 'default',
-    normal: 'secondary',
+    high: 'warning',
+    normal: 'info',
     low: 'outline',
 } as const;
 </script>

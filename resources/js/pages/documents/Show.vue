@@ -36,7 +36,7 @@ function preview(vector: number[]): string {
 <template>
     <Head :title="document.name" />
 
-    <div class="mx-auto w-full max-w-3xl space-y-6 p-4">
+    <div class="mx-auto w-full max-w-3xl space-y-6 p-4 lg:max-w-6xl">
         <Heading
             :title="document.name"
             :description="`This is how the AI search sees the document: short passages, each with a vector of ${dimensions} numbers that represents its meaning.`"
@@ -56,11 +56,11 @@ function preview(vector: number[]): string {
             again.
         </p>
 
-        <ol class="space-y-4">
+        <ol class="grid gap-4 lg:grid-cols-2">
             <li
                 v-for="(passage, position) in passages"
                 :key="passage.id"
-                class="space-y-3 rounded-xl border p-4"
+                class="min-w-0 space-y-3 rounded-xl border bg-card p-4"
             >
                 <p class="text-xs text-muted-foreground">
                     Passage {{ position + 1 }}, page {{ passage.page }}

@@ -115,7 +115,7 @@ function revoke(id: number) {
     <Head title="MCP" />
 
     <div
-        class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 lg:h-[calc(100svh-5rem)] lg:min-h-[32rem] lg:max-w-6xl lg:gap-4"
+        class="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 lg:h-[calc(100svh-3.5rem)] lg:min-h-[32rem] lg:max-w-6xl lg:gap-4"
     >
         <header>
             <h1 class="text-xl font-semibold tracking-tight">
@@ -135,7 +135,7 @@ function revoke(id: number) {
         >
             <div class="flex min-h-0 min-w-0 flex-col gap-5 lg:gap-4">
                 <section
-                    class="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-xl border p-4 shadow-xs"
+                    class="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-xl border bg-card p-4"
                 >
                     <div class="flex items-center gap-3">
                         <span
@@ -162,7 +162,7 @@ function revoke(id: number) {
                     </div>
                     <div
                         v-if="token"
-                        class="space-y-1 rounded-md bg-muted/60 px-3 py-2"
+                        class="space-y-1 rounded-md bg-muted px-3 py-2"
                     >
                         <p class="text-xs text-muted-foreground">
                             Copy it now. It is not shown again.
@@ -200,20 +200,22 @@ function revoke(id: number) {
                     </ul>
                 </section>
 
-                <section class="rounded-xl bg-muted/60 p-4">
+                <section class="rounded-xl bg-hero p-4 text-hero-foreground">
                     <h2 class="font-semibold">What the assistant can do</h2>
                     <ul class="mt-2 space-y-2 text-sm">
                         <li v-for="tool in tools" :key="tool.name">
                             <p class="font-medium">
                                 {{ tool.title }}
                                 <code
-                                    class="ml-1 text-xs font-normal text-muted-foreground"
+                                    class="ml-1 text-xs font-normal text-hero-muted"
                                     >{{ tool.name }}</code
                                 >
                             </p>
                         </li>
                     </ul>
-                    <p class="mt-3 border-t pt-3 text-sm">
+                    <p
+                        class="mt-3 border-t border-hero-foreground/15 pt-3 text-sm"
+                    >
                         It cannot approve a reply. Only a person can.
                     </p>
                 </section>
@@ -221,7 +223,7 @@ function revoke(id: number) {
 
             <div class="flex min-h-0 min-w-0 flex-col gap-5 lg:gap-4">
                 <section
-                    class="flex min-h-0 flex-1 flex-col gap-3 rounded-xl border p-4 shadow-xs"
+                    class="flex min-h-0 flex-1 flex-col gap-3 rounded-xl border bg-card p-4"
                 >
                     <div class="flex items-center gap-3">
                         <span
@@ -281,7 +283,7 @@ function revoke(id: number) {
                                 Request: what the assistant asks
                             </p>
                             <pre
-                                class="min-h-0 flex-1 overflow-auto rounded-md bg-muted/60 p-3 text-xs"
+                                class="min-h-0 flex-1 overflow-auto rounded-md bg-muted p-3 text-xs"
                                 >{{ request }}</pre>
                         </div>
                         <div class="flex min-h-0 min-w-0 flex-col gap-1">
@@ -289,7 +291,7 @@ function revoke(id: number) {
                                 Response: what ResolveDesk answers
                             </p>
                             <pre
-                                class="max-h-96 min-h-0 flex-1 overflow-auto rounded-md bg-muted/60 p-3 text-xs break-words whitespace-pre-wrap lg:max-h-none"
+                                class="max-h-96 min-h-0 flex-1 overflow-auto rounded-md bg-muted p-3 text-xs break-words whitespace-pre-wrap lg:max-h-none"
                                 data-test="mcp-response"
                                 >{{ running ? 'Waiting…' : response }}</pre>
                         </div>
@@ -306,7 +308,7 @@ function revoke(id: number) {
                     </p>
                 </section>
 
-                <section class="space-y-3 rounded-xl border p-4 shadow-xs">
+                <section class="space-y-3 rounded-xl border bg-card p-4">
                     <div class="flex items-center gap-3">
                         <span
                             class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground"
@@ -321,7 +323,7 @@ function revoke(id: number) {
                         </div>
                     </div>
                     <pre
-                        class="rounded-md bg-muted/60 p-3 text-xs break-all whitespace-pre-wrap"
+                        class="rounded-md bg-muted p-3 text-xs break-all whitespace-pre-wrap"
                         >{{ command }}</pre>
                 </section>
             </div>
