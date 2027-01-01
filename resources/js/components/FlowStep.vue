@@ -3,7 +3,7 @@ defineProps<{ number: number; title: string; tag: string; hint?: string }>();
 </script>
 
 <template>
-    <li class="relative flex gap-4 pb-8 last:pb-0">
+    <li class="relative flex gap-4 pb-8 last:pb-0 lg:pb-5 lg:last:pb-0">
         <div class="flex flex-col items-center">
             <span
                 class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground"

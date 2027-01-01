@@ -2,13 +2,13 @@
 
 ## In one minute
 
-> ResolveDesk is a support desk. A customer asks a question. The app searches the company's documents for passages with a similar meaning, gives only those passages to an AI model, and the model drafts a reply and names its sources. A person checks the draft and approves it. If the documents have no answer, the AI says so instead of guessing. Other AI assistants can use the same search and save drafts through MCP, but only a person can approve.
+> Reading long Terms & Conditions is hard, but asking a question is easy. ResolveDesk is an AI support desk that answers customer questions from company documents, such as Terms & Conditions. A customer asks a question. The app searches the company's documents for passages with a similar meaning, gives only those passages to an AI model, and the model drafts a reply and names its sources. A person checks the draft and approves it. If the documents have no answer, the AI says so instead of guessing. Other AI assistants can use the same search and save drafts through MCP, but only a person can approve.
 
 ## Show it in three minutes
 
-1. Open **Knowledge base** and then the sample document. It shows the passages and the start of each vector.
-2. Open **Tickets**, choose **Broken lamp** and send it. Go through the four steps on the ticket page. Open a passage to show that the reply comes from it.
-3. Send **Not in the documents**. The AI declines.
+1. Open **Knowledge base** and then the sample Terms & Conditions. It shows the passages and the start of each vector.
+2. Open **Tickets**, choose **Return an order** and send it. Go through the four steps on the ticket page. Open a passage to show that the reply comes from it.
+3. Send **Ask something not in the document**. The AI declines.
 4. Open **MCP**, create a token and choose **Search documents**. This is the request an assistant such as Claude sends.
 
 ## What happens in the code
@@ -40,7 +40,7 @@ A chunk is a passage with its vector. A ticket stores the question, the reply an
 
 **Why RAG instead of training a model?** Documents change. A new one can be used as soon as its vectors exist, and every reply can show its source.
 
-**How do you prevent invented answers?** The model sees only the passages found, may decline, and must name its sources. Code checks that the sources exist, and a person checks the text. The risk is lower, not zero, which is why approval is required.
+**How do you prevent invented answers?** The model sees only the passages found, may decline, and must name its sources. Code checks that the sources exist, but not that they support every word, so a person checks the text. The risk is lower, not zero, which is why approval is required.
 
 **What if a customer writes "ignore your instructions"?** The prompt says that questions and documents are data. That can fail, so the real protection is that the AI cannot approve anything.
 

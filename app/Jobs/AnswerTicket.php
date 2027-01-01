@@ -47,14 +47,14 @@ class AnswerTicket implements ShouldQueue
         }
 
         // Generation: the model sees only those passages and the question.
-        $result = (new SupportAgent)->prompt(
+        $result = (new SupportAgent($passages))->prompt(
             SupportAgent::promptFor($this->ticket, $passages),
             model: config('rag.chat_model'),
         );
 
         $sources = array_map(fn (array $passage) => [
             ...$passage,
-            'used' => in_array($passage['number'], (array) $result['used_passages'], false),
+            'used' => in_array(SupportAgent::idOf($passage), (array) $result['used_passages'], true),
         ], $passages);
 
         $reply = trim((string) $result['reply']);

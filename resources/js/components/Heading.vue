@@ -21,8 +21,11 @@ withDefaults(defineProps<Props>(), {
         >
             {{ title }}
         </h2>
-        <p v-if="description" class="text-sm text-muted-foreground">
-            {{ description }}
+        <p
+            v-if="description || $slots.description"
+            class="text-sm text-muted-foreground"
+        >
+            <slot name="description">{{ description }}</slot>
         </p>
     </header>
 </template>

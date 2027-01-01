@@ -1,6 +1,6 @@
 # ResolveDesk
 
-**A support desk where AI drafts replies from a company's own documents, and a person approves them.**
+**AI support desk that answers customer questions from company documents. AI drafts the reply, and a support team member approves it.**
 
 [Live demo](https://resolvedesk-taupe.vercel.app/) (no account needed) · Laravel 13 · Vue 3 · Inertia · TypeScript · Laravel AI SDK · Laravel MCP · Google Gemini
 
@@ -8,7 +8,7 @@
 
 ## The problem
 
-Support teams answer the same questions again and again, although the answers are already in their help pages. A general chatbot is risky here, because it can invent a refund rule. ResolveDesk drafts replies only from uploaded documents, shows its sources, and says so when the documents have no answer.
+**Reading long Terms & Conditions is hard. Asking a question is easy.** So customers ask, and support teams answer the same questions again and again. A general chatbot is risky here, because it can invent a refund rule. ResolveDesk drafts replies only from uploaded documents, shows its sources, and says so when the documents have no answer.
 
 ## The flow
 

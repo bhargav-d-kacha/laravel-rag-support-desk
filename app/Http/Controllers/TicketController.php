@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\StartDemo;
 use App\Enums\TicketStatus;
 use App\Http\Requests\StoreTicketRequest;
 use App\Jobs\AnswerTicket;
+use App\Models\Document;
 use App\Models\Ticket;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +17,14 @@ class TicketController extends Controller
 {
     public function index(Request $request): Response
     {
+        $documents = $request->user()->team->documents()
+            ->where('status', Document::READY)
+            ->latest('id')
+            ->pluck('name');
+
         return Inertia::render('Dashboard', [
+            'documents' => $documents,
+            'hasSample' => $documents->contains(StartDemo::SAMPLE),
             'tickets' => $request->user()->team->tickets()
                 ->latest('id')
                 ->limit(50)

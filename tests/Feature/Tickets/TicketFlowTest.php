@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\StartDemo;
 use App\Ai\Agents\SupportAgent;
 use App\Enums\Priority;
 use App\Enums\TicketStatus;
@@ -23,7 +24,7 @@ function aiResult(array $changes = []): array
 {
     return [
         'category' => 'shipping', 'priority' => 'high', 'summary' => 'Asks about delivery.',
-        'can_answer' => true, 'reply' => 'Hello Ada, it takes 5 days.', 'used_passages' => [1], ...$changes,
+        'can_answer' => true, 'reply' => 'Hello Ada, it takes 5 days.', 'used_passages' => ['A'], ...$changes,
     ];
 }
 
@@ -48,6 +49,15 @@ test('a question is sorted and gets a draft with its source', function () {
     SupportAgent::assertPrompted(fn ($prompt) => $prompt->contains('Delivery takes 5 days.') && $prompt->contains('When does it arrive?'));
 });
 
+test('passages are labelled so that section numbers in a document are not mistaken for them', function () {
+    $this->user->team->chunks()->first()->update(['content' => '4. Delivery takes 5 days.']);
+    SupportAgent::fake([aiResult()]);
+
+    askQuestion();
+
+    SupportAgent::assertPrompted(fn ($prompt) => $prompt->contains("<passage id=\"A\">\n4. Delivery takes 5 days.\n</passage>"));
+});
+
 test('no draft is offered without an answer or without a real source', function (array $changes) {
     SupportAgent::fake([aiResult($changes)]);
 
@@ -57,7 +67,7 @@ test('no draft is offered without an answer or without a real source', function 
 })->with([
     'cannot answer' => [['can_answer' => false, 'reply' => '', 'used_passages' => []]],
     'no source' => [['used_passages' => []]],
-    'made-up source' => [['used_passages' => [99]]],
+    'made-up source' => [['used_passages' => ['Z']]],
 ]);
 
 test('the model is not asked when only another team has a matching passage', function () {
@@ -132,4 +142,19 @@ test('tickets of other teams are hidden', function () {
     $this->get(route('tickets.show', $theirs))->assertNotFound();
     $this->post(route('tickets.approve', $theirs), ['reply' => 'x'])->assertNotFound();
     $this->post(route('tickets.retry', $theirs))->assertNotFound();
+});
+
+it('offers the example questions only while the sample document is ready', function () {
+    $user = User::factory()->create();
+    $sample = Document::factory()->for($user->team)->create(['name' => StartDemo::SAMPLE, 'status' => Document::READY]);
+    Document::factory()->for($user->team)->create(['name' => 'own.pdf', 'status' => Document::READY]);
+    Document::factory()->for($user->team)->create(['name' => 'busy.pdf', 'status' => Document::PROCESSING]);
+
+    $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        ->where('documents', ['own.pdf', StartDemo::SAMPLE])->where('hasSample', true));
+
+    $sample->delete();
+
+    $this->get(route('dashboard'))->assertInertia(fn ($page) => $page
+        ->where('documents', ['own.pdf'])->where('hasSample', false));
 });

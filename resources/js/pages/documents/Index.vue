@@ -7,6 +7,7 @@ import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { dashboard } from '@/routes';
 import { destroy, index, show, store } from '@/routes/documents';
 import type { DocumentStatus, DocumentSummary } from '@/types';
 
@@ -154,5 +155,17 @@ function remove(document: DocumentSummary) {
         >
             No documents yet. Upload one so that replies can be drafted.
         </div>
+
+        <p
+            v-if="documents.some((document) => document.status === 'ready')"
+            class="text-sm text-muted-foreground"
+        >
+            Next step:
+            <Link
+                :href="dashboard()"
+                class="font-medium text-foreground underline underline-offset-4"
+                >ask a question about your document</Link
+            >
+        </p>
     </div>
 </template>

@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
 
 class StartDemo
 {
+    public const SAMPLE = 'sample-terms-and-conditions.md';
+
     public function __construct(protected TextChunker $chunker) {}
 
     /**
@@ -32,11 +34,11 @@ class StartDemo
             ]);
 
             $document = $team->documents()->create([
-                'name' => 'sample-knowledge-base.md',
+                'name' => self::SAMPLE,
                 'status' => Document::PROCESSING,
                 'page_count' => 1,
             ]);
-            $document->chunks()->createMany($this->chunker->chunk([1 => File::get(base_path('docs/sample-knowledge-base.md'))]));
+            $document->chunks()->createMany($this->chunker->chunk([1 => File::get(base_path('docs/'.self::SAMPLE))]));
 
             EmbedDocument::dispatch($document)->afterCommit();
 

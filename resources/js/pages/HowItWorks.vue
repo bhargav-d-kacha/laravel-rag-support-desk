@@ -9,24 +9,32 @@ const steps = [
         title: 'Prepare the documents',
         tag: 'Once per document',
         text: 'An uploaded file is split into short passages. An embedding model turns each one into a vector: 768 numbers that represent its meaning. Both are stored in the database.',
+        example:
+            'The Terms & Conditions contain: “Products can be returned within 14 days of delivery.”',
         code: 'TextChunker, EmbedDocument',
     },
     {
         title: 'Search',
         tag: 'RAG: retrieval',
         text: 'The question becomes a vector too. The database compares it with all passages and returns up to 6 that are close enough in meaning. If none is, the AI is not asked at all.',
+        example:
+            'A customer asks: “I got my order 10 days ago. Can I still return it?” The search finds the passage about returns.',
         code: 'Retriever',
     },
     {
         title: 'Draft',
         tag: 'AI: generation',
-        text: 'Google Gemini gets the question and those passages, and nothing else. It returns fixed fields: category, priority, summary, reply and the passages it used. A reply without a source is discarded.',
+        text: 'Google Gemini gets the customer’s name, the question and those passages. It sees no other documents. It returns fixed fields: category, priority, summary, reply and the passages it used. A reply without a source is discarded.',
+        example:
+            'The AI drafts: “Yes, you can return it, because you are within the 14 days.” It names the returns passage as its source.',
         code: 'SupportAgent, AnswerTicket',
     },
     {
         title: 'Approve',
-        tag: 'Human',
-        text: 'A person reads the draft next to its sources, edits it and approves it.',
+        tag: 'Support team',
+        text: 'A support team member reads the draft next to its sources, edits it if needed and approves it. If the AI found no answer, the support member writes the reply.',
+        example:
+            'The support member compares the draft with the returns passage and clicks “Approve reply”.',
         code: 'TicketController',
     },
 ];
@@ -65,7 +73,7 @@ const questions = [
     },
     {
         q: 'Why not search by keywords?',
-        a: '“My lamp is dead” and “Lamp does not turn on” share one word but mean the same. Vectors compare meaning. For exact terms such as product codes, keywords would be a useful addition.',
+        a: '“Can I send it back?” and “Products can be returned” share almost no words but are about the same thing. Vectors compare meaning. For exact terms such as product codes, keywords would be a useful addition.',
     },
     {
         q: 'What is the difference between Boost and your MCP server?',
@@ -86,7 +94,9 @@ const questions = [
                     How it works
                 </h1>
                 <p class="text-lg text-muted-foreground">
-                    Search first, write second, and let a person decide.
+                    Search first, write second, and let a person decide. Here is
+                    one customer question, from the document to the approved
+                    reply.
                 </p>
             </div>
 
@@ -99,6 +109,10 @@ const questions = [
                     :tag="step.tag"
                 >
                     <p class="text-sm">{{ step.text }}</p>
+                    <p class="rounded-md bg-muted/50 px-3 py-2 text-sm">
+                        <span class="font-medium">Example:</span>
+                        {{ step.example }}
+                    </p>
                     <p class="text-xs text-muted-foreground">
                         In the code: <code>{{ step.code }}</code>
                     </p>
@@ -109,6 +123,14 @@ const questions = [
                 <h2 class="text-xl font-semibold tracking-tight">
                     The four technologies
                 </h2>
+                <div
+                    class="hidden gap-6 text-xs text-muted-foreground sm:grid sm:grid-cols-[10rem_1fr_1fr]"
+                    aria-hidden="true"
+                >
+                    <span>Technology</span>
+                    <span>What it is</span>
+                    <span>What it does here</span>
+                </div>
                 <dl class="divide-y border-y">
                     <div
                         v-for="part in parts"
